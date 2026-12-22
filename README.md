@@ -1,5 +1,8 @@
 # 亦可赛艇 · 第三方客户端
 
+[![Android CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/shenliuyu18/treehole-app)](https://github.com/shenliuyu18/treehole-app/releases/latest)
+
 **亦可赛艇**（[treehole.jovianix.com](https://treehole.jovianix.com)）的非官方 Android 客户端，使用 Expo SDK 54 + React Native + TypeScript 编写，面向上海交通大学校园匿名社区，补齐了网页版的核心功能与移动端体验。
 
 - 下载最新 APK：[Releases](https://github.com/shenliuyu18/treehole-app/releases/latest)（直链 [`treehole.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole.apk)）
