@@ -1,0 +1,1271 @@
+{
+ "nested": {
+  "EmptyRequest": {
+   "fields": {}
+  },
+  "BoolValue": {
+   "fields": {
+    "value": {
+     "type": "bool",
+     "id": 1
+    }
+   }
+  },
+  "UInt64Value": {
+   "fields": {
+    "value": {
+     "type": "uint64",
+     "id": 1
+    }
+   }
+  },
+  "StringValue": {
+   "fields": {
+    "value": {
+     "type": "string",
+     "id": 1
+    }
+   }
+  },
+  "Int32Value": {
+   "fields": {
+    "value": {
+     "type": "int32",
+     "id": 1
+    }
+   }
+  },
+  "Timestamp": {
+   "fields": {
+    "seconds": {
+     "type": "int64",
+     "id": 1
+    },
+    "nanos": {
+     "type": "int32",
+     "id": 2
+    }
+   }
+  },
+  "Any": {
+   "fields": {
+    "typeUrl": {
+     "type": "string",
+     "id": 1
+    },
+    "value": {
+     "type": "bytes",
+     "id": 2
+    }
+   }
+  },
+  "Report": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "target": {
+     "type": "ReportTarget",
+     "id": 3
+    },
+    "type": {
+     "type": "ReportType",
+     "id": 4
+    },
+    "targetId": {
+     "type": "uint64",
+     "id": 5
+    }
+   }
+  },
+  "OAuthConfigRequest": {
+   "fields": {
+    "channel": {
+     "type": "OAuthLoginChannel",
+     "id": 1
+    },
+    "source": {
+     "type": "LoginSource",
+     "id": 2
+    },
+    "account": {
+     "type": "string",
+     "id": 3
+    }
+   }
+  },
+  "OAuthConfigResponse": {
+   "fields": {
+    "authorizeUrl": {
+     "type": "string",
+     "id": 1
+    },
+    "clientId": {
+     "type": "string",
+     "id": 2
+    },
+    "scopes": {
+     "type": "string",
+     "id": 3,
+     "rule": "repeated"
+    }
+   }
+  },
+  "OAuthLoginRequest": {
+   "fields": {
+    "code": {
+     "type": "string",
+     "id": 1
+    },
+    "channel": {
+     "type": "OAuthLoginChannel",
+     "id": 2
+    },
+    "source": {
+     "type": "LoginSource",
+     "id": 3
+    },
+    "webSource": {
+     "type": "WebSource",
+     "id": 4
+    },
+    "account": {
+     "type": "string",
+     "id": 5
+    }
+   }
+  },
+  "OAuthLoginResponse": {
+   "fields": {
+    "token": {
+     "type": "string",
+     "id": 1
+    }
+   }
+  },
+  "Model": {
+   "fields": {
+    "id": {
+     "type": "uint64",
+     "id": 1
+    },
+    "createdAt": {
+     "type": "Timestamp",
+     "id": 2
+    },
+    "updatedAt": {
+     "type": "Timestamp",
+     "id": 3
+    },
+    "deletedAt": {
+     "type": "Timestamp",
+     "id": 4
+    }
+   }
+  },
+  "Identity": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "code": {
+     "type": "string",
+     "id": 3
+    },
+    "status": {
+     "type": "IdentityStatus",
+     "id": 4
+    },
+    "type": {
+     "type": "IdentityType",
+     "id": 5
+    },
+    "isActive": {
+     "type": "bool",
+     "id": 6
+    },
+    "remark": {
+     "type": "string",
+     "id": 7
+    },
+    "isSpecial": {
+     "type": "bool",
+     "id": 8
+    }
+   }
+  },
+  "Category": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "name": {
+     "type": "string",
+     "id": 2
+    },
+    "rank": {
+     "type": "int32",
+     "id": 3
+    },
+    "openTime": {
+     "type": "Int32Value",
+     "id": 4
+    },
+    "closeTime": {
+     "type": "Int32Value",
+     "id": 5
+    },
+    "isAlice": {
+     "type": "BoolValue",
+     "id": 6
+    },
+    "hideInTimeline": {
+     "type": "BoolValue",
+     "id": 7
+    },
+    "disableHate": {
+     "type": "BoolValue",
+     "id": 8
+    }
+   }
+  },
+  "Tag": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "name": {
+     "type": "string",
+     "id": 2
+    },
+    "color": {
+     "type": "int64",
+     "id": 3
+    },
+    "hide": {
+     "type": "BoolValue",
+     "id": 4
+    },
+    "browsable": {
+     "type": "BoolValue",
+     "id": 5
+    }
+   }
+  },
+  "Thread": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "title": {
+     "type": "string",
+     "id": 2
+    },
+    "categoryId": {
+     "type": "uint64",
+     "id": 3
+    },
+    "category": {
+     "type": "Category",
+     "id": 4
+    },
+    "tags": {
+     "type": "Tag",
+     "id": 5,
+     "rule": "repeated"
+    },
+    "identityCode": {
+     "type": "string",
+     "id": 6
+    },
+    "content": {
+     "type": "string",
+     "id": 7
+    },
+    "viewCount": {
+     "type": "uint64",
+     "id": 8
+    },
+    "likeCount": {
+     "type": "uint64",
+     "id": 9
+    },
+    "hateCount": {
+     "type": "uint64",
+     "id": 10
+    },
+    "replyCount": {
+     "type": "uint64",
+     "id": 11
+    },
+    "isTop": {
+     "type": "bool",
+     "id": 12
+    },
+    "isFav": {
+     "type": "bool",
+     "id": 13
+    },
+    "isLike": {
+     "type": "bool",
+     "id": 14
+    },
+    "isHate": {
+     "type": "bool",
+     "id": 15
+    },
+    "status": {
+     "type": "ThreadStatus",
+     "id": 16
+    },
+    "lastReplyAt": {
+     "type": "int64",
+     "id": 17
+    },
+    "identity": {
+     "type": "Identity",
+     "id": 18
+    },
+    "isSage": {
+     "type": "bool",
+     "id": 19
+    },
+    "isReadOnly": {
+     "type": "bool",
+     "id": 20
+    },
+    "hideInTimeline": {
+     "type": "bool",
+     "id": 21
+    },
+    "isAlice": {
+     "type": "BoolValue",
+     "id": 22
+    },
+    "lastRead": {
+     "type": "UInt64Value",
+     "id": 23
+    },
+    "hasRead": {
+     "type": "bool",
+     "id": 24
+    },
+    "appreciationCount": {
+     "type": "uint64",
+     "id": 25
+    },
+    "isAppreciated": {
+     "type": "bool",
+     "id": 26
+    },
+    "canDelete": {
+     "type": "bool",
+     "id": 27
+    },
+    "hasPopular": {
+     "type": "bool",
+     "id": 28
+    },
+    "remark": {
+     "type": "string",
+     "id": 29
+    },
+    "preview": {
+     "type": "string",
+     "id": 30
+    },
+    "disableHate": {
+     "type": "BoolValue",
+     "id": 31
+    },
+    "hideReason": {
+     "type": "string",
+     "id": 32
+    }
+   }
+  },
+  "Post": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "threadId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "floor": {
+     "type": "uint64",
+     "id": 3
+    },
+    "identityCode": {
+     "type": "string",
+     "id": 4
+    },
+    "content": {
+     "type": "string",
+     "id": 5
+    },
+    "likeCount": {
+     "type": "uint64",
+     "id": 6
+    },
+    "hateCount": {
+     "type": "uint64",
+     "id": 7
+    },
+    "status": {
+     "type": "PostStatus",
+     "id": 8
+    },
+    "replyToPostId": {
+     "type": "UInt64Value",
+     "id": 9
+    },
+    "replyToIdentityCode": {
+     "type": "StringValue",
+     "id": 10
+    },
+    "replyToFloor": {
+     "type": "UInt64Value",
+     "id": 11
+    },
+    "isLike": {
+     "type": "bool",
+     "id": 12
+    },
+    "isHate": {
+     "type": "bool",
+     "id": 13
+    },
+    "identity": {
+     "type": "Identity",
+     "id": 14
+    },
+    "replyToPost": {
+     "type": "Post",
+     "id": 15
+    },
+    "thread": {
+     "type": "Thread",
+     "id": 16
+    },
+    "hideIdentity": {
+     "type": "BoolValue",
+     "id": 17
+    },
+    "userThreadIdentityId": {
+     "type": "UInt64Value",
+     "id": 18
+    },
+    "userThreadIdentity": {
+     "type": "UserThreadIdentity",
+     "id": 19
+    },
+    "appreciationCount": {
+     "type": "uint64",
+     "id": 20
+    },
+    "isAppreciated": {
+     "type": "bool",
+     "id": 21
+    },
+    "canDelete": {
+     "type": "bool",
+     "id": 22
+    },
+    "remark": {
+     "type": "string",
+     "id": 23
+    },
+    "hideReason": {
+     "type": "string",
+     "id": 24
+    },
+    "preview": {
+     "type": "string",
+     "id": 25
+    },
+    "disableHate": {
+     "type": "BoolValue",
+     "id": 26
+    }
+   }
+  },
+  "UserThreadIdentity": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "threadId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 3
+    },
+    "index": {
+     "type": "uint64",
+     "id": 4
+    },
+    "thread": {
+     "type": "Thread",
+     "id": 5
+    },
+    "user": {
+     "type": "User",
+     "id": 6
+    },
+    "aliceCode": {
+     "type": "string",
+     "id": 7
+    }
+   }
+  },
+  "Setting": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "filteredWords": {
+     "type": "string",
+     "id": 3
+    },
+    "filteredTagIds": {
+     "type": "string",
+     "id": 4
+    },
+    "inactiveRead": {
+     "type": "BoolValue",
+     "id": 5
+    },
+    "hideBadPosts": {
+     "type": "BoolValue",
+     "id": 6
+    },
+    "hideBadThreads": {
+     "type": "BoolValue",
+     "id": 7
+    },
+    "enablePushNotifications": {
+     "type": "BoolValue",
+     "id": 8
+    },
+    "enableUtilities": {
+     "type": "BoolValue",
+     "id": 9
+    },
+    "filteredCategoryIds": {
+     "type": "string",
+     "id": 10
+    }
+   }
+  },
+  "UserFish": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "fishCount": {
+     "type": "double",
+     "id": 3
+    }
+   }
+  },
+  "FishResponse": {
+   "fields": {
+    "fishCount": {
+     "type": "double",
+     "id": 1
+    }
+   }
+  },
+  "UserStat": {
+   "fields": {
+    "userId": {
+     "type": "uint64",
+     "id": 1
+    },
+    "likedCount": {
+     "type": "int64",
+     "id": 2
+    },
+    "threadCount": {
+     "type": "int64",
+     "id": 3
+    },
+    "appreciationCount": {
+     "type": "int64",
+     "id": 4
+    }
+   }
+  },
+  "UserStatsResponse": {
+   "fields": {
+    "threadCount": {
+     "type": "int64",
+     "id": 1
+    },
+    "postCount": {
+     "type": "int64",
+     "id": 2
+    },
+    "gotLikeCount": {
+     "type": "int64",
+     "id": 3
+    },
+    "gotHateCount": {
+     "type": "int64",
+     "id": 4
+    },
+    "sentLikeCount": {
+     "type": "int64",
+     "id": 5
+    },
+    "sentHateCount": {
+     "type": "int64",
+     "id": 6
+    }
+   }
+  },
+  "User": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "account": {
+     "type": "string",
+     "id": 2
+    },
+    "identities": {
+     "type": "Identity",
+     "id": 3,
+     "rule": "repeated"
+    },
+    "status": {
+     "type": "UserStatus",
+     "id": 4
+    },
+    "role": {
+     "type": "UserRole",
+     "id": 5
+    },
+    "setting": {
+     "type": "Setting",
+     "id": 6
+    },
+    "fish": {
+     "type": "UserFish",
+     "id": 7
+    },
+    "stat": {
+     "type": "UserStat",
+     "id": 8
+    }
+   }
+  },
+  "SiteConfig": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userBgUrl": {
+     "type": "string",
+     "id": 2
+    }
+   }
+  },
+  "ThreadsQueryRequest": {
+   "fields": {
+    "last": {
+     "type": "int64",
+     "id": 1
+    },
+    "size": {
+     "type": "uint32",
+     "id": 2
+    },
+    "sort": {
+     "type": "int32",
+     "id": 3
+    },
+    "categoryId": {
+     "type": "uint64",
+     "id": 4
+    },
+    "tagIds": {
+     "type": "uint64",
+     "id": 5,
+     "rule": "repeated"
+    }
+   }
+  },
+  "PostsQueryRequest": {
+   "fields": {
+    "threadId": {
+     "type": "uint64",
+     "id": 1
+    },
+    "last": {
+     "type": "uint64",
+     "id": 2
+    },
+    "top": {
+     "type": "uint64",
+     "id": 3
+    },
+    "size": {
+     "type": "uint32",
+     "id": 4
+    },
+    "sort": {
+     "type": "Sort",
+     "id": 5
+    },
+    "onlyAuthor": {
+     "type": "bool",
+     "id": 6
+    },
+    "shouldStatistic": {
+     "type": "bool",
+     "id": 7
+    }
+   }
+  },
+  "PostsQueryRequestEx": {
+   "fields": {
+    "threadId": {
+     "type": "uint64",
+     "id": 1
+    },
+    "last": {
+     "type": "uint64",
+     "id": 2
+    },
+    "top": {
+     "type": "uint64",
+     "id": 3
+    },
+    "size": {
+     "type": "uint32",
+     "id": 4
+    },
+    "sort": {
+     "type": "Sort",
+     "id": 5
+    },
+    "onlyAuthor": {
+     "type": "bool",
+     "id": 6
+    },
+    "direction": {
+     "type": "LoadDirection",
+     "id": 7
+    }
+   }
+  },
+  "SearchRequest": {
+   "fields": {
+    "keyword": {
+     "type": "string",
+     "id": 1
+    },
+    "pageSize": {
+     "type": "uint32",
+     "id": 2
+    },
+    "offset": {
+     "type": "uint32",
+     "id": 3
+    }
+   }
+  },
+  "TagsRequest": {
+   "fields": {
+    "all": {
+     "type": "bool",
+     "id": 1
+    }
+   }
+  },
+  "NotificationQueryRequest": {
+   "fields": {
+    "last": {
+     "type": "int64",
+     "id": 1
+    },
+    "pageSize": {
+     "type": "uint64",
+     "id": 2
+    },
+    "onlyUnread": {
+     "type": "bool",
+     "id": 3
+    },
+    "type": {
+     "type": "NotificationType",
+     "id": 4
+    }
+   }
+  },
+  "ThreadsResponse": {
+   "fields": {
+    "threads": {
+     "type": "Thread",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "PostsResponse": {
+   "fields": {
+    "posts": {
+     "type": "Post",
+     "id": 1,
+     "rule": "repeated"
+    },
+    "total": {
+     "type": "uint64",
+     "id": 2
+    }
+   }
+  },
+  "RateRequest": {
+   "fields": {
+    "id": {
+     "type": "uint64",
+     "id": 1
+    },
+    "type": {
+     "type": "RateType",
+     "id": 2
+    }
+   }
+  },
+  "AppreciateRequest": {
+   "fields": {
+    "id": {
+     "type": "uint64",
+     "id": 1
+    },
+    "amount": {
+     "type": "int32",
+     "id": 2
+    }
+   }
+  },
+  "FavRequest": {
+   "fields": {
+    "id": {
+     "type": "uint64",
+     "id": 1
+    },
+    "isFav": {
+     "type": "bool",
+     "id": 2
+    }
+   }
+  },
+  "IDRequest": {
+   "fields": {
+    "id": {
+     "type": "uint64",
+     "id": 1
+    }
+   }
+  },
+  "CategoriesResponse": {
+   "fields": {
+    "categories": {
+     "type": "Category",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "TagsResponse": {
+   "fields": {
+    "tags": {
+     "type": "Tag",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "IdentitiesResponse": {
+   "fields": {
+    "identities": {
+     "type": "Identity",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "Notification": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "type": {
+     "type": "NotificationType",
+     "id": 3
+    },
+    "sourceId": {
+     "type": "UInt64Value",
+     "id": 4
+    },
+    "source": {
+     "type": "Any",
+     "id": 5
+    },
+    "message": {
+     "type": "string",
+     "id": 6
+    },
+    "count": {
+     "type": "uint64",
+     "id": 7
+    },
+    "hasRead": {
+     "type": "bool",
+     "id": 8
+    },
+    "user": {
+     "type": "User",
+     "id": 9
+    },
+    "targetId": {
+     "type": "UInt64Value",
+     "id": 10
+    },
+    "lastUpdateAt": {
+     "type": "int64",
+     "id": 11
+    }
+   }
+  },
+  "NotificationResponse": {
+   "fields": {
+    "notifications": {
+     "type": "Notification",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "SystemMessage": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "title": {
+     "type": "string",
+     "id": 2
+    },
+    "body": {
+     "type": "string",
+     "id": 3
+    },
+    "canRebuttal": {
+     "type": "BoolValue",
+     "id": 4
+    },
+    "hasRebuttal": {
+     "type": "BoolValue",
+     "id": 5
+    },
+    "rebuttalRejected": {
+     "type": "BoolValue",
+     "id": 6
+    },
+    "fromThreadId": {
+     "type": "UInt64Value",
+     "id": 7
+    },
+    "fromPostId": {
+     "type": "UInt64Value",
+     "id": 8
+    },
+    "fromThread": {
+     "type": "Thread",
+     "id": 9
+    },
+    "fromPost": {
+     "type": "Post",
+     "id": 10
+    }
+   }
+  },
+  "Subscribe": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "userId": {
+     "type": "uint64",
+     "id": 2
+    },
+    "subscribeMention": {
+     "type": "BoolValue",
+     "id": 3
+    },
+    "subscribePost": {
+     "type": "BoolValue",
+     "id": 4
+    },
+    "threadId": {
+     "type": "uint64",
+     "id": 5
+    },
+    "user": {
+     "type": "User",
+     "id": 6
+    },
+    "thread": {
+     "type": "Thread",
+     "id": 7
+    }
+   }
+  },
+  "CountReply": {
+   "fields": {
+    "count": {
+     "type": "uint64",
+     "id": 1
+    }
+   }
+  },
+  "QuotaResponse": {
+   "fields": {
+    "monthlyRemain": {
+     "type": "uint64",
+     "id": 1
+    },
+    "remain": {
+     "type": "uint64",
+     "id": 2
+    }
+   }
+  },
+  "Punishment": {
+   "fields": {
+    "model": {
+     "type": "Model",
+     "id": 1
+    },
+    "endAt": {
+     "type": "Timestamp",
+     "id": 2
+    },
+    "userId": {
+     "type": "UInt64Value",
+     "id": 3
+    },
+    "identityId": {
+     "type": "UInt64Value",
+     "id": 4
+    },
+    "type": {
+     "type": "uint32",
+     "id": 5
+    },
+    "reason": {
+     "type": "string",
+     "id": 6
+    },
+    "categoryId": {
+     "type": "UInt64Value",
+     "id": 7
+    },
+    "fromThreadId": {
+     "type": "UInt64Value",
+     "id": 8
+    },
+    "fromPostId": {
+     "type": "UInt64Value",
+     "id": 9
+    },
+    "fromThread": {
+     "type": "Thread",
+     "id": 10
+    },
+    "fromPost": {
+     "type": "Post",
+     "id": 11
+    },
+    "banUser": {
+     "type": "bool",
+     "id": 12
+    },
+    "days": {
+     "type": "uint64",
+     "id": 13
+    },
+    "category": {
+     "type": "Category",
+     "id": 14
+    },
+    "user": {
+     "type": "User",
+     "id": 15
+    },
+    "identity": {
+     "type": "Identity",
+     "id": 16
+    },
+    "announcementThreadId": {
+     "type": "uint64",
+     "id": 17
+    }
+   }
+  },
+  "PunishmentsResponse": {
+   "fields": {
+    "punishments": {
+     "type": "Punishment",
+     "id": 1,
+     "rule": "repeated"
+    }
+   }
+  },
+  "OAuthLoginChannel": {
+   "values": {
+    "LOGINWITHJACCOUNT": 0,
+    "LOGINWITHSJTUMAIL": 1
+   }
+  },
+  "LoginSource": {
+   "values": {
+    "LOGINSOURCEIOS": 0,
+    "LOGINSOURCEANDROID": 1,
+    "LOGINSOURCEWEB": 2
+   }
+  },
+  "WebSource": {
+   "values": {
+    "WEBSOURCELOCALHOST": 0,
+    "WEBSOURCEDEVSERVER": 1,
+    "WEBSOURCEPRODSERVER": 2
+   }
+  },
+  "Sort": {
+   "values": {
+    "SORTASC": 0,
+    "SORTDESC": 1,
+    "SORTPOPULAR": 2
+   }
+  },
+  "LoadDirection": {
+   "values": {
+    "LOADDIRECTIONDOWN": 0,
+    "LOADDIRECTIONUP": 1
+   }
+  },
+  "RateType": {
+   "values": {
+    "RATETYPENORMAL": 0,
+    "RATETYPEHATE": -1,
+    "RATETYPELIKE": 1
+   }
+  },
+  "ThreadStatus": {
+   "values": {
+    "THREADSTATUSNORMAL": 0,
+    "THREADSTATUSHIDE": 1,
+    "THREADSTATUSCOLLAPSED": 2
+   }
+  },
+  "PostStatus": {
+   "values": {
+    "POSTSTATUSNORMAL": 0,
+    "POSTSTATUSCOLLAPSED": 1,
+    "POSTSTATUSKILLED": 2,
+    "POSTSTATUSHIDE": 3
+   }
+  },
+  "ReportTarget": {
+   "values": {
+    "REPORTTARGETTHREAD": 0,
+    "REPORTTARGETPOST": 1
+   }
+  },
+  "ReportType": {
+   "values": {
+    "REPORTTYPENORMAL": 0,
+    "REPORTTYPEPOLITICS": 1,
+    "REPORTTYPEPORN": 2,
+    "REPORTTYPECONTACT": 3,
+    "REPORTTYPEABUSE": 4,
+    "REPORTTYPEKY": 5
+   }
+  },
+  "IdentityStatus": {
+   "values": {
+    "IDENTITYSTATUSNORMAL": 0,
+    "IDENTITYSTATUSDELETED": 1,
+    "IDENTITYSTATUSBANNED": 2
+   }
+  },
+  "IdentityType": {
+   "values": {
+    "IDENTITYTYPENORMAL": 0,
+    "IDENTITYTYPEADMIN": 1
+   }
+  },
+  "UserStatus": {
+   "values": {
+    "USERSTATUSNORMAL": 0,
+    "USERSTATUSREADONLY": 1,
+    "USERSTATUSBANNED": 2
+   }
+  },
+  "UserRole": {
+   "values": {
+    "USERROLENORMAL": 0,
+    "USERROLEADMIN": 1,
+    "USERROLESUPERADMIN": 2
+   }
+  },
+  "NotificationType": {
+   "values": {
+    "THREADREPLIED": 0,
+    "POSTREPLIED": 1,
+    "SYSTEM": 2
+   }
+  }
+ }
+}

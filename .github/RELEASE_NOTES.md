@@ -1,6 +1,6 @@
 # 亦可赛艇第三方客户端
 
-Android / iOS 双平台版本。
+Android / iOS / Windows / macOS 多平台版本。
 
 ## 功能
 
@@ -26,7 +26,13 @@ Android / iOS 双平台版本。
 - `treehole-unsigned.ipa` 为未签名包，需用 AltStore / SideStore 等工具自签侧载
 - 免费 Apple ID 签名有效期 7 天，到期需续签
 
-应用包名 / Bundle ID：`space.treehole.app`
+### 桌面端（Windows / macOS）
+
+- Windows：`treehole-desktop-windows-x64-setup.exe`（Windows 10/11 x64，NSIS 安装包）
+- macOS：`treehole-desktop-macos-universal.dmg`（Apple Silicon / Intel 通用包；ad-hoc 签名未公证，首次打开需右键「打开」或执行 `xattr -cr`）
+- 桌面端当前提供登录、时间线、热门、搜索、帖子详情与回帖、发帖、通知、我的、偏好设置与 RSA 工具；jAccount 登录通过 `treehole-auth://` 深链回调，Windows 运行时自动注册协议
+
+应用包名 / Bundle ID：`space.treehole.app`（桌面端 `space.treehole.app.desktop`）
 
 ## 说明
 

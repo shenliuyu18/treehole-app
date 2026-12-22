@@ -2,10 +2,11 @@
 
 [![Android CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml)
 [![iOS CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml)
+[![Desktop CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/desktop-release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/shenliuyu18/treehole-app)](https://github.com/shenliuyu18/treehole-app/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**亦可赛艇**（上海交通大学校园匿名社区）的非官方第三方客户端，支持 Android 与 iOS。基于 Expo SDK 54 + React Native + TypeScript 开发，覆盖网页版核心功能，并针对移动端做了完整适配。
+**亦可赛艇**（上海交通大学校园匿名社区）的非官方第三方客户端，支持 Android、iOS 以及 Windows / macOS 桌面端。移动端基于 Expo SDK 54 + React Native + TypeScript 开发，覆盖网页版核心功能；桌面端基于 React + Vite + Tauri 2，复用同一套 gRPC-Web 协议层。
 
 > 本项目为非官方第三方客户端，与上海交通大学及树洞运营方无关。
 
@@ -19,6 +20,8 @@
 | Android（32 位设备） | [`treehole-armeabi-v7a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk) | 32 位 ARM |
 | Android（模拟器） | [`treehole-x86_64.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk) / [`treehole-x86.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk) | x86_64 / x86 |
 | iOS | [`treehole-unsigned.ipa`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-unsigned.ipa) | 未签名包，需用 AltStore / SideStore 等工具自签侧载；免费 Apple ID 签名有效期 7 天，到期需续签 |
+| Windows 桌面端 | [`treehole-desktop-windows-x64-setup.exe`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe) | Windows 10/11（x64），NSIS 安装包 |
+| macOS 桌面端 | [`treehole-desktop-macos-universal.dmg`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg) | Universal（Apple Silicon / Intel），ad-hoc 签名，首次打开需右键「打开」或 `xattr -cr` |
 
 应用包名 / Bundle ID：`space.treehole.app`。若已安装签名不同的旧版本，请先卸载再安装。
 
@@ -52,6 +55,7 @@
 - [expo-router](https://docs.expo.dev/router/introduction/) 文件式路由
 - gRPC-Web 传输层 + protobufjs，与官方后端通信
 - TanStack Query 数据层，AsyncStorage 本地持久化
+- 桌面端：React 19 + Vite + Tauri 2（Rust + 系统 WebView，Windows WebView2 / macOS WKWebView）
 
 ## 项目结构
 
@@ -67,11 +71,14 @@ app/                         Expo 应用源码
   mock-server/               本地 mock gRPC-Web 服务
   __tests__/                 Node 单测
   plugins/                   Expo config plugins（签名注入、APK 体积优化）
+desktop/                     Windows / macOS 桌面端（React + Vite + Tauri 2）
+  web/                       独立桌面前端
+  src-tauri/                 Tauri 壳（Rust、图标、配置）
 docs/                        发布页（GitHub Pages）
-.github/workflows/           CI：Android / iOS 构建、Release 发布、Pages 部署
+.github/workflows/           CI：Android / iOS / 桌面端构建、Release 发布、Pages 部署
 ```
 
-应用源码的详细说明见 [`app/README.md`](app/README.md)。
+应用源码的详细说明见 [`app/README.md`](app/README.md)，桌面端见 [`desktop/README.md`](desktop/README.md)。
 
 ## 开发
 
@@ -90,10 +97,10 @@ npm run mock       # 本地 mock gRPC-Web 服务（默认 127.0.0.1:8787，token
 
 ## 构建与发布
 
-CI 工作流：[`android-release.yml`](.github/workflows/android-release.yml)（Android）、[`ios-release.yml`](.github/workflows/ios-release.yml)（iOS）。
+CI 工作流：[`android-release.yml`](.github/workflows/android-release.yml)（Android）、[`ios-release.yml`](.github/workflows/ios-release.yml)（iOS）、[`desktop-release.yml`](.github/workflows/desktop-release.yml)（Windows / macOS 桌面端）。
 
-- 推送到 `main` 或提交 PR：运行 typecheck 与单测，构建 release APK（4 个 ABI 分包）与未签名 IPA，上传为 artifact
-- 推送 `v*` 标签：构建并发布 GitHub Release，附带全部 APK 分包与 `treehole-unsigned.ipa`
+- 推送到 `main` 或提交 PR：运行 typecheck 与单测，构建 release APK（4 个 ABI 分包）、未签名 IPA、Windows NSIS 安装包与 macOS Universal DMG，上传为 artifact
+- 推送 `v*` 标签：构建并发布 GitHub Release，附带全部 APK 分包、`treehole-unsigned.ipa` 与桌面端安装包
 
 签名说明：
 

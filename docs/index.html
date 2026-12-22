@@ -181,6 +181,7 @@
       <nav class="links">
         <a href="#features">功能</a>
         <a href="#screenshots">截图</a>
+        <a href="#desktop">桌面端</a>
         <a href="#install">安装</a>
         <a href="#faq">说明</a>
       </nav>
@@ -195,7 +196,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <span class="pill"><span class="dot"></span>第三方 Android 客户端</span>
+          <span class="pill"><span class="dot"></span>第三方 Android / iOS / 桌面客户端</span>
           <h1>亦可赛艇<br /><span class="accent">校园匿名社区，装进口袋</span></h1>
           <p class="lead">
             面向 treehole.jovianix.com 的非官方移动客户端。原生体验、深色模式、完整互动与工具，
@@ -285,6 +286,38 @@
           <figure class="shot"><img src="./assets/screenshots/thread.png" alt="帖子详情" loading="lazy" /><figcaption>帖子详情</figcaption></figure>
           <figure class="shot"><img src="./assets/screenshots/profile.png" alt="我的" loading="lazy" /><figcaption>我的</figcaption></figure>
           <figure class="shot"><img src="./assets/screenshots/search.png" alt="搜索直达" loading="lazy" /><figcaption>搜索直达</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="desktop">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>桌面端</h2>
+          <p>Windows / macOS 原生桌面应用，基于 Tauri 2，复用同一套 gRPC-Web 协议层与视觉风格。</p>
+        </div>
+        <div class="install-grid">
+          <article class="step">
+            <div class="num">W</div>
+            <h3>Windows</h3>
+            <p>Windows 10/11（x64），NSIS 安装包。</p>
+            <ul class="abi-list">
+              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe">treehole-desktop-windows-x64-setup.exe</a></li>
+            </ul>
+          </article>
+          <article class="step">
+            <div class="num">M</div>
+            <h3>macOS</h3>
+            <p>Universal 包（Apple Silicon / Intel），ad-hoc 签名，首次打开需右键「打开」或执行 <code>xattr -cr</code>。</p>
+            <ul class="abi-list">
+              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg">treehole-desktop-macos-universal.dmg</a></li>
+            </ul>
+          </article>
+          <article class="step">
+            <div class="num">③</div>
+            <h3>桌面端能力</h3>
+            <p>交大邮箱 / jAccount 登录、时间线、热门、搜索、帖子详情与回帖、发帖、通知、我的、偏好设置与 RSA 工具。</p>
+          </article>
         </div>
       </div>
     </section>
