@@ -1,6 +1,6 @@
-# 亦可赛艇第三方客户端 v1.0.0
+# 亦可赛艇第三方客户端
 
-首个正式版本（Android）。
+Android / iOS 双平台版本。
 
 ## 功能
 
@@ -15,10 +15,18 @@
 
 ## 安装
 
+### Android
+
 - 支持 Android 7.0（API 24）及以上
 - 按设备架构选择安装包：`treehole-arm64-v8a.apk`（绝大多数现代手机）、`treehole-armeabi-v7a.apk`（32 位 ARM 设备）、`treehole-x86_64.apk` / `treehole-x86.apk`（模拟器）
 - 若已安装签名不同的旧版本，请先卸载再安装
-- 应用包名：`space.treehole.app`
+
+### iOS
+
+- `treehole-unsigned.ipa` 为未签名包，需用 AltStore / SideStore 等工具自签侧载
+- 免费 Apple ID 签名有效期 7 天，到期需续签
+
+应用包名 / Bundle ID：`space.treehole.app`
 
 ## 说明
 

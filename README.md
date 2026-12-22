@@ -1,23 +1,36 @@
 # 亦可赛艇 · 第三方客户端
 
 [![Android CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml)
+[![iOS CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/shenliuyu18/treehole-app)](https://github.com/shenliuyu18/treehole-app/releases/latest)
 
-**亦可赛艇**的非官方 Android 客户端，使用 Expo SDK 54 + React Native + TypeScript 编写，面向上海交通大学校园匿名社区，补齐了网页版的核心功能与移动端体验。
+**亦可赛艇**（上海交通大学校园匿名社区）的非官方第三方客户端，支持 Android 与 iOS。基于 Expo SDK 54 + React Native + TypeScript 开发，覆盖网页版核心功能，并针对移动端做了完整适配。
 
-- 下载最新 APK：[Releases](https://github.com/shenliuyu18/treehole-app/releases/latest)（按 ABI 拆分，直链：[`treehole-arm64-v8a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk) · [`treehole-armeabi-v7a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk) · [`treehole-x86_64.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk) · [`treehole-x86.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk)）
-- 发布页：[https://shenliuyu18.github.io/treehole-app/](https://shenliuyu18.github.io/treehole-app/)
+> 本项目为非官方第三方客户端，与上海交通大学及树洞运营方无关。
+
+## 下载
+
+最新版本见 [Releases](https://github.com/shenliuyu18/treehole-app/releases/latest)，发布页：<https://shenliuyu18.github.io/treehole-app/>
+
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| Android（绝大多数手机） | [`treehole-arm64-v8a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk) | 64 位 ARM，Android 7.0（API 24）及以上 |
+| Android（32 位设备） | [`treehole-armeabi-v7a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk) | 32 位 ARM |
+| Android（模拟器） | [`treehole-x86_64.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk) / [`treehole-x86.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk) | x86_64 / x86 |
+| iOS | [`treehole-unsigned.ipa`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-unsigned.ipa) | 未签名包，需用 AltStore / SideStore 等工具自签侧载；免费 Apple ID 签名有效期 7 天，到期需续签 |
+
+应用包名 / Bundle ID：`space.treehole.app`。若已安装签名不同的旧版本，请先卸载再安装。
 
 ## 功能
 
 - **登录**：交大邮箱验证码登录、jAccount OAuth 登录
 - **浏览**：时间线（分区筛选）、热门、版块与标签目录
-- **帖子**：楼层详情、回复/引用、只看楼主、回复排序（最早 / 最新 / 热门）、楼层跳转、复制链接
+- **帖子**：楼层详情、回复 / 引用、只看楼主、回复排序（最早 / 最新 / 热门）、楼层跳转、复制链接
 - **互动**：点赞 / 点踩互斥切换、感谢（小鱼干）、收藏、订阅设置、举报、删除
-- **搜索**：关键词搜索（`SearchThreads`）；输入 `#编号`、纯数字编号或帖子链接可直接打开对应主题
+- **搜索**：关键词搜索；输入 `#编号`、纯数字编号或帖子链接可直接打开对应主题
 - **通知**：全部 / 未读、单条与全部已读、来源跳转
 - **我的**：发帖 / 参与 / 收藏 / 回复列表、身份管理（领取 / 切换 / 删除）、每日签到、统计
-- **发帖**：草案自动保存、分区与标签选择、身份选择
+- **发帖**：草稿自动保存、分区与标签选择、身份选择
 - **偏好设置**：浅色 / 深色 / 跟随系统、已读置灰、折叠点踩过多内容、屏蔽词、自定义时间线（排除板块 / 标签）
 - **RSA 工具**：本地生成 / 导入密钥（PKCS#1 v1.5），加密、解密与帖子密文自动识别
 - **显示规则**：折叠 / 隐藏 / 只读占位与「仍要查看」
@@ -32,7 +45,14 @@
 | --- | --- |
 | ![我的](docs/assets/screenshots/profile.png) | ![搜索直达](docs/assets/screenshots/search.png) |
 
-## 目录
+## 技术栈
+
+- [Expo SDK 54](https://expo.dev/) + [React Native 0.81](https://reactnative.dev/) + TypeScript
+- [expo-router](https://docs.expo.dev/router/introduction/) 文件式路由
+- gRPC-Web 传输层 + protobufjs，与官方后端通信
+- TanStack Query 数据层，AsyncStorage 本地持久化
+
+## 项目结构
 
 ```
 app/                         Expo 应用源码
@@ -45,36 +65,49 @@ app/                         Expo 应用源码
   src/components/            通用 UI 组件
   mock-server/               本地 mock gRPC-Web 服务
   __tests__/                 Node 单测
-  plugins/withReleaseSigning.js  prebuild 注入 release 签名配置
+  plugins/                   Expo config plugins（签名注入、APK 体积优化）
 docs/                        发布页（GitHub Pages）
-.github/workflows/           CI（构建 APK、发布 Release、部署 Pages）
+.github/workflows/           CI：Android / iOS 构建、Release 发布、Pages 部署
 ```
 
+应用源码的详细说明见 [`app/README.md`](app/README.md)。
+
 ## 开发
+
+环境要求：Node.js 22+。
 
 ```bash
 cd app
 npm install
-npm run typecheck
-npm test
-npm run mock   # 本地 mock gRPC-Web 服务（默认 127.0.0.1:8787，token: mock-token）
+npm start          # 启动 Expo 开发服务器
+npm run typecheck  # TypeScript 类型检查
+npm test           # Node 单测
+npm run mock       # 本地 mock gRPC-Web 服务（默认 127.0.0.1:8787，token: mock-token）
 ```
 
 后端地址默认 `https://proxy.treehole.qaq.ac.cn`，可通过环境变量 `EXPO_PUBLIC_API_BASE` 覆盖。
 
 ## 构建与发布
 
-CI 工作流见 [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)：
+CI 工作流：[`android-release.yml`](.github/workflows/android-release.yml)（Android）、[`ios-release.yml`](.github/workflows/ios-release.yml)（iOS）。
 
-- 推送到 `main` 或 PR：typecheck、单测、构建 release APK 并上传 artifact（4 个 ABI 分包）
-- 推送 `v*` 标签：构建并创建 GitHub Release，上传 `treehole-<abi>.apk`（`arm64-v8a` / `armeabi-v7a` / `x86_64` / `x86` 各一个，开启 R8、资源压缩与 bundle 压缩）
+- 推送到 `main` 或提交 PR：运行 typecheck 与单测，构建 release APK（4 个 ABI 分包）与未签名 IPA，上传为 artifact
+- 推送 `v*` 标签：构建并发布 GitHub Release，附带全部 APK 分包与 `treehole-unsigned.ipa`
 
-Release 签名通过仓库 Secrets 注入：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；未配置时回退为 debug 签名。
+签名说明：
+
+- Android release 签名通过仓库 Secrets 注入（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`），未配置时回退为 debug 签名
+- iOS 为未签名构建（`CODE_SIGNING_ALLOWED=NO`），产物需侧载工具自签；如后续接入苹果开发者账号，可改为 archive + exportArchive 并注入签名 Secrets
 
 本地构建说明见 [`app/README.md`](app/README.md)。
 
-## 声明
+## 隐私与声明
 
-- 本项目为非官方第三方客户端，与上海交通大学及树洞运营方无关。
-- 登录流程与所有数据均通过官方服务完成，客户端不保存账号密码。
-- 请遵守社区规范与相关法律法规。
+- 本项目为非官方第三方客户端，与上海交通大学及树洞运营方无关
+- 登录流程与所有数据均通过官方服务完成，客户端不保存账号密码
+- RSA 密钥仅保存在本地设备，不会上传
+- 请遵守社区规范与相关法律法规
+
+## 许可证
+
+本项目尚未指定开源许可证，保留所有权利。如需使用或分发，请先联系作者。

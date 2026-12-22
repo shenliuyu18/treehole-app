@@ -1,6 +1,6 @@
 # 亦可赛艇 App（Expo）
 
-亦可赛艇（treehole.jovianix.com）第三方 Android 客户端源码，基于 Expo SDK 54 + expo-router + TypeScript。
+亦可赛艇（treehole.jovianix.com）第三方客户端（Android / iOS）源码，基于 Expo SDK 54 + expo-router + TypeScript。
 
 ## 功能
 
@@ -83,15 +83,22 @@ cd android
 GitHub Actions 构建（`.github/workflows/android-release.yml`）使用仓库 Secrets 注入签名：
 `ANDROID_KEYSTORE_BASE64`（release.keystore 的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 
-## iOS
+## 构建 iOS IPA
 
-源码已包含 iOS 配置（`app.json` 的 `ios.bundleIdentifier: space.treehole.app`、scheme `treehole` / `treehole-auth`），可在 macOS 上执行：
+源码已包含 iOS 配置（`app.json` 的 `ios.bundleIdentifier: space.treehole.app`、scheme `treehole` / `treehole-auth`）。
+
+本地构建（需 macOS + Xcode）：
 
 ```bash
 cd app
 npx expo prebuild --platform ios
 npx expo run:ios --configuration Release
 ```
+
+CI 构建（`.github/workflows/ios-release.yml`，macOS runner）产出未签名 IPA
+`treehole-unsigned.ipa`，需用 AltStore / SideStore 等工具自签侧载
+（免费 Apple ID 签名有效期 7 天）。Windows 上无法本地编译 iOS，
+代码开发不受影响，打包走 CI。
 
 ## 测试覆盖
 
