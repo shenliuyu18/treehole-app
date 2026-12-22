@@ -20,7 +20,7 @@ export default function LoginPage({ onSignedIn }: { onSignedIn: (token: string) 
 
   const completeJAccount = async (authCode: string) => {
     try {
-      const r = await api.loginWithJAccount(authCode, 2);
+      const r = await api.loginWithJAccount(authCode, 1);
       if (r.token) onSignedIn(r.token);
       else setErr('jAccount 登录失败：未返回令牌');
     } catch (e) {
@@ -87,7 +87,7 @@ export default function LoginPage({ onSignedIn }: { onSignedIn: (token: string) 
   const jaccount = async () => {
     setErr('');
     try {
-      const cfg = await api.getOAuthConfig({ channel: 0, source: 2 });
+      const cfg = await api.getOAuthConfig({ channel: 0, source: 1 });
       const base = cfg.authorizeUrl || 'https://jaccount.sjtu.edu.cn/oauth2/authorize';
       const params = new URLSearchParams({
         response_type: 'code',
