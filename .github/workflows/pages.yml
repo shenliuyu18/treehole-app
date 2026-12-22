@@ -1,9 +1,10 @@
 name: Deploy GitHub Pages
 
-# Publishes docs/ to GitHub Pages on every push to main.
+# Publishes docs/ to GitHub Pages when docs/ changes on main.
 on:
   push:
     branches: [main]
+    paths: ['docs/**']
   workflow_dispatch:
 
 permissions:
