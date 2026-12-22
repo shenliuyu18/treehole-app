@@ -1,21 +1,62 @@
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, authOpts, errorMessage } from '../api/client';
+import { useAllTags, useCategories, useProfile } from '../lib/hooks';
+import { useToast } from '../lib/toast';
+
+const DRAFT_KEY = 'treehole.draft.thread';
+
+interface ThreadDraft {
+  title?: string;
+  content?: string;
+  categoryId?: string;
+  tagIds?: string[];
+  identityCode?: string;
+}
+
+function loadDraft(): ThreadDraft {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as ThreadDraft) : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function Compose({ token, onClose }: { token: string; onClose: () => void }) {
   const qc = useQueryClient();
-  const cats = useQuery({ queryKey: ['cats', token], queryFn: () => api.getAllCategories(authOpts(token)) });
-  const profile = useQuery({ queryKey: ['profile', token], queryFn: () => api.getProfile(authOpts(token)) });
+  const toast = useToast();
+  const cats = useCategories(token);
+  const tags = useAllTags(token);
+  const profile = useProfile(token);
   const identities = (profile.data?.identities ?? []).filter((i) => (i.status ?? 0) === 0);
 
-  const [title, setTitle] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [identityCode, setIdentityCode] = useState('');
-  const [content, setContent] = useState('');
+  const [draft] = useState(loadDraft);
+  const [title, setTitle] = useState(draft.title ?? '');
+  const [categoryId, setCategoryId] = useState(draft.categoryId ?? '');
+  const [tagIds, setTagIds] = useState<string[]>(Array.isArray(draft.tagIds) ? draft.tagIds.map(String) : []);
+  const [identityCode, setIdentityCode] = useState(draft.identityCode ?? '');
+  const [content, setContent] = useState(draft.content ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
   const activeIdentity = identityCode || identities.find((i) => i.isActive)?.code || identities[0]?.code || '';
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const data: ThreadDraft = { title, content, categoryId, tagIds, identityCode: activeIdentity };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+      } catch {
+        // ignore quota errors
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [title, content, categoryId, tagIds, identityCode, activeIdentity]);
+
+  const toggleTag = (id: string) => {
+    setTagIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const submit = async () => {
     if (!categoryId) { setErr('请选择分区'); return; }
@@ -23,8 +64,10 @@ export default function Compose({ token, onClose }: { token: string; onClose: ()
     if (!activeIdentity) { setErr('暂无可用身份'); return; }
     setBusy(true); setErr('');
     try {
-      await api.putThread({ title: title.trim() || undefined, categoryId, identityCode: activeIdentity, content }, authOpts(token));
+      await api.putThread({ title: title.trim() || undefined, categoryId, tagIds, identityCode: activeIdentity, content }, authOpts(token));
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       qc.invalidateQueries({ queryKey: ['threads'] });
+      toast('发布成功', 'success');
       onClose();
     } catch (e) {
       setErr(errorMessage(e));
@@ -48,7 +91,7 @@ export default function Compose({ token, onClose }: { token: string; onClose: ()
 
         <div className="field">
           <div className="label">分区</div>
-          <div className="chips" style={{ padding: 0 }}>
+          <div className="chips modal-chips">
             {(cats.data?.categories ?? []).filter((c) => !c.hideInTimeline?.value).map((c) => (
               <button key={c.model?.id} className={'chip' + (categoryId === c.model?.id ? ' active' : '')} onClick={() => setCategoryId(c.model?.id || '')}>
                 {c.name}
@@ -58,8 +101,22 @@ export default function Compose({ token, onClose }: { token: string; onClose: ()
         </div>
 
         <div className="field">
+          <div className="label">标签（可选）</div>
+          <div className="chips modal-chips">
+            {(tags.data?.tags ?? []).filter((t) => !t.hide?.value).map((tag) => {
+              const id = tag.model?.id || '';
+              return (
+                <button key={id} className={'chip' + (tagIds.includes(id) ? ' active' : '')} onClick={() => toggleTag(id)}>
+                  #{tag.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="field">
           <div className="label">发布身份</div>
-          <div className="chips" style={{ padding: 0 }}>
+          <div className="chips modal-chips">
             {identities.length === 0 && <span className="profile-sub">暂无可用身份</span>}
             {identities.map((i) => (
               <button key={i.model?.id} className={'chip' + (activeIdentity === i.code ? ' active' : '')} onClick={() => setIdentityCode(i.code || '')}>
@@ -70,8 +127,8 @@ export default function Compose({ token, onClose }: { token: string; onClose: ()
         </div>
 
         <div className="field">
-          <div className="label">内容</div>
-          <textarea className="compose-text" value={content} onChange={(e) => setContent(e.target.value)} placeholder="写点什么…（支持 Markdown）" rows={6} />
+          <div className="label">内容（支持 Markdown）</div>
+          <textarea className="compose-text" value={content} onChange={(e) => setContent(e.target.value)} placeholder="写点什么…" rows={7} />
         </div>
 
         {err ? <div className="err">{err}</div> : null}

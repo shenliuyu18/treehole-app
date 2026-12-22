@@ -30,7 +30,7 @@ Android / iOS / Windows / macOS 多平台版本。
 
 - Windows：`treehole-desktop-windows-x64-setup.exe`（Windows 10/11 x64，NSIS 安装包）
 - macOS：`treehole-desktop-macos-universal.dmg`（Apple Silicon / Intel 通用包；ad-hoc 签名未公证，首次打开需右键「打开」或执行 `xattr -cr`）
-- 桌面端当前提供登录、时间线、热门、搜索、帖子详情与回帖、发帖、通知、我的、偏好设置与 RSA 工具；jAccount 登录通过 `treehole-auth://` 深链回调，Windows 运行时自动注册协议
+- 桌面端提供登录、时间线、热门、版块、搜索直达、帖子详情与互动、发帖、通知、我的、偏好设置（含浅色/深色主题）与 RSA 工具；jAccount 登录通过 `treehole-auth://` 深链回调
 
 应用包名 / Bundle ID：`space.treehole.app`（桌面端 `space.treehole.app.desktop`）
 

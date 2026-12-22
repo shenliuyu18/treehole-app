@@ -55,7 +55,7 @@
 - [expo-router](https://docs.expo.dev/router/introduction/) 文件式路由
 - gRPC-Web 传输层 + protobufjs，与官方后端通信
 - TanStack Query 数据层，AsyncStorage 本地持久化
-- 桌面端：React 19 + Vite + Tauri 2（Rust + 系统 WebView，Windows WebView2 / macOS WKWebView）
+- 桌面端：React 19 + Vite + Tauri 2（Rust + 系统 WebView，Windows WebView2 / macOS WKWebView），功能对齐移动端（浏览、搜索直达、楼层互动、发帖、通知、身份、签到、偏好规则、主题与 RSA 工具）
 
 ## 项目结构
 
