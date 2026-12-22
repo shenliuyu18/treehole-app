@@ -99,21 +99,24 @@ jobs:
           fi
 
       - name: Build release APK
-        env:
-          ABIS: ${{ startsWith(github.ref, 'refs/tags/v') && 'arm64-v8a,armeabi-v7a' || 'arm64-v8a,armeabi-v7a,x86_64' }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=$ABIS
+          ./gradlew assembleRelease --no-daemon
 
       - name: Prepare APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk treehole.apk
+        run: |
+          mkdir -p dist
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            cp "android/app/build/outputs/apk/release/app-${abi}-release.apk" "dist/treehole-${abi}.apk"
+          done
+          ls -lh dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: treehole-apk
-          path: app/treehole.apk
+          path: app/dist/treehole-*.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -123,10 +126,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          ASSETS="app/dist/treehole-arm64-v8a.apk#treehole-arm64-v8a.apk app/dist/treehole-armeabi-v7a.apk#treehole-armeabi-v7a.apk app/dist/treehole-x86.apk#treehole-x86.apk app/dist/treehole-x86_64.apk#treehole-x86_64.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" app/treehole.apk#treehole.apk --clobber
+            gh release upload "$TAG" $ASSETS --clobber
           else
-            gh release create "$TAG" app/treehole.apk#treehole.apk \
+            gh release create "$TAG" $ASSETS \
               --title "亦可赛艇第三方客户端 $TAG" \
               --notes-file .github/RELEASE_NOTES.md
           fi

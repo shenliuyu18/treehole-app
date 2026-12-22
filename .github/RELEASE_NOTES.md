@@ -16,7 +16,8 @@
 ## 安装
 
 - 支持 Android 7.0（API 24）及以上
-- 下载 `treehole.apk` 后安装；若已安装签名不同的旧版本，请先卸载再安装
+- 按设备架构选择安装包：`treehole-arm64-v8a.apk`（绝大多数现代手机）、`treehole-armeabi-v7a.apk`（32 位 ARM 设备）、`treehole-x86_64.apk` / `treehole-x86.apk`（模拟器）
+- 若已安装签名不同的旧版本，请先卸载再安装
 - 应用包名：`space.treehole.app`
 
 ## 说明

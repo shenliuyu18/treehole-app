@@ -136,6 +136,10 @@
     }
     .step h3 { margin: 0 0 4px; font-size: 15px; }
     .step p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .abi-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+    .abi-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+    .abi-list a { color: var(--primary); word-break: break-all; }
+    .abi-list span { color: var(--text-muted); font-size: 12px; }
     .notice {
       margin-top: 14px; padding: 14px 16px; border-radius: 14px; font-size: 13px; color: var(--text-soft);
       background: rgba(129, 140, 248, 0.08); border: 1px solid rgba(129, 140, 248, 0.22);
@@ -198,9 +202,9 @@
             使用交大邮箱或 jAccount 登录，数据全部来自官方服务。
           </p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole.apk">
+            <a class="btn btn-primary" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-              下载 APK
+              下载 APK（arm64-v8a）
             </a>
             <a class="btn btn-ghost" href="https://github.com/shenliuyu18/treehole-app" target="_blank" rel="noopener">查看源码</a>
           </div>
@@ -208,6 +212,7 @@
             <span>最新版本 <b id="release-version">v1.0.0</b></span>
             <span>要求 <b>Android 7.0+</b></span>
             <span>包名 <b>space.treehole.app</b></span>
+            <span>架构 <b>arm64-v8a / armeabi-v7a / x86_64 / x86</b></span>
           </div>
         </div>
         <div class="hero-art">
@@ -294,7 +299,12 @@
           <article class="step">
             <div class="num">1</div>
             <h3>下载 APK</h3>
-            <p>点击「下载 APK」，获取最新版本 <code>treehole.apk</code>。</p>
+            <p>点击「下载 APK」获取 <code>treehole-arm64-v8a.apk</code>；其他架构：</p>
+            <ul class="abi-list">
+              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk">treehole-armeabi-v7a.apk</a><span>32 位 ARM 设备</span></li>
+              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk">treehole-x86_64.apk</a><span>x86_64 模拟器</span></li>
+              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk">treehole-x86.apk</a><span>x86 模拟器</span></li>
+            </ul>
           </article>
           <article class="step">
             <div class="num">2</div>

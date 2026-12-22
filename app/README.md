@@ -68,12 +68,15 @@ npx expo prebuild --platform android --no-install
 #   keyPassword=...
 cd android
 ./gradlew assembleRelease
-# 产物：android/app/build/outputs/apk/release/app-release.apk
+# 产物（按 ABI 拆分的 4 个 APK）：
+#   android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
+#   android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk
+#   android/app/build/outputs/apk/release/app-x86-release.apk
+#   android/app/build/outputs/apk/release/app-x86_64-release.apk
 ```
 
 - `plugins/withReleaseSigning.js` 会在 prebuild 时自动把 `keystore.properties` 注入 `app/build.gradle`。
-- `plugins/withApkSize.js` 在 prebuild 时开启 release 的 R8 混淆、资源压缩与 Hermes bundle 压缩，体积明显缩小。
-- release 包只需打包真机 ABI：`./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a`；需要模拟器联调时再加 `x86_64`（CI 的 tag 发布包只含两个 ARM ABI，普通 push 产物额外带 `x86_64` 供模拟器验证）。
+- `plugins/withApkSize.js` 在 prebuild 时开启 release 的 R8 混淆、资源压缩、Hermes bundle 压缩，并启用按 ABI 分包（`splits.abi`，不生成 universal APK）。
 - **Windows 长路径**：工程路径过长会导致 CMake/ninja 失败（object path > 250 字符），可把工程复制到短路径（如 `C:\th\app`）后构建。
 - 包名 `space.treehole.app`，versionName `1.0.0`（versionCode 1）。签名与旧安装包不同，覆盖安装前需先卸载旧版。
 

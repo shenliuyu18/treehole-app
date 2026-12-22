@@ -5,7 +5,7 @@
 
 **亦可赛艇**（[treehole.jovianix.com](https://treehole.jovianix.com)）的非官方 Android 客户端，使用 Expo SDK 54 + React Native + TypeScript 编写，面向上海交通大学校园匿名社区，补齐了网页版的核心功能与移动端体验。
 
-- 下载最新 APK：[Releases](https://github.com/shenliuyu18/treehole-app/releases/latest)（直链 [`treehole.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole.apk)）
+- 下载最新 APK：[Releases](https://github.com/shenliuyu18/treehole-app/releases/latest)（按 ABI 拆分，直链：[`treehole-arm64-v8a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk) · [`treehole-armeabi-v7a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk) · [`treehole-x86_64.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk) · [`treehole-x86.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk)）
 - 发布页：[https://shenliuyu18.github.io/treehole-app/](https://shenliuyu18.github.io/treehole-app/)
 
 ## 功能
@@ -66,8 +66,8 @@ npm run mock   # 本地 mock gRPC-Web 服务（默认 127.0.0.1:8787，token: mo
 
 CI 工作流见 [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)：
 
-- 推送到 `main` 或 PR：typecheck、单测、构建 release APK 并上传 artifact（含 `x86_64` 供模拟器验证）
-- 推送 `v*` 标签：构建并创建 GitHub Release，上传 `treehole.apk`（release 包开启 R8/资源压缩/bundle 压缩，仅打包 `arm64-v8a` + `armeabi-v7a`）
+- 推送到 `main` 或 PR：typecheck、单测、构建 release APK 并上传 artifact（4 个 ABI 分包）
+- 推送 `v*` 标签：构建并创建 GitHub Release，上传 `treehole-<abi>.apk`（`arm64-v8a` / `armeabi-v7a` / `x86_64` / `x86` 各一个，开启 R8、资源压缩与 bundle 压缩）
 
 Release 签名通过仓库 Secrets 注入：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；未配置时回退为 debug 签名。
 
