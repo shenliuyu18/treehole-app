@@ -1,0 +1,478 @@
+syntax = "proto3";
+package model;
+
+enum IdentityStatus {
+  IDENTITYSTATUSNORMAL = 0;
+  IDENTITYSTATUSDELETED = 1;
+  IDENTITYSTATUSBANNED = 2;
+}
+
+enum IdentityType {
+  IDENTITYTYPENORMAL = 0;
+  IDENTITYTYPEADMIN = 1;
+}
+
+enum LoadDirection {
+  LOADDIRECTIONDOWN = 0;
+  LOADDIRECTIONUP = 1;
+}
+
+enum LoginSource {
+  LOGINSOURCEIOS = 0;
+  LOGINSOURCEANDROID = 1;
+  LOGINSOURCEWEB = 2;
+}
+
+enum NotificationType {
+  THREADREPLIED = 0;
+  POSTREPLIED = 1;
+  SYSTEM = 2;
+}
+
+enum OAuthLoginChannel {
+  LOGINWITHJACCOUNT = 0;
+  LOGINWITHSJTUMAIL = 1;
+}
+
+enum PostStatus {
+  POSTSTATUSNORMAL = 0;
+  POSTSTATUSCOLLAPSED = 1;
+  POSTSTATUSKILLED = 2;
+  POSTSTATUSHIDE = 3;
+}
+
+enum RateType {
+  RATETYPEHATE = -1;
+  RATETYPENORMAL = 0;
+  RATETYPELIKE = 1;
+}
+
+enum ReportTarget {
+  REPORTTARGETTHREAD = 0;
+  REPORTTARGETPOST = 1;
+}
+
+enum ReportType {
+  REPORTTYPENORMAL = 0;
+  REPORTTYPEPOLITICS = 1;
+  REPORTTYPEPORN = 2;
+  REPORTTYPECONTACT = 3;
+  REPORTTYPEABUSE = 4;
+  REPORTTYPEKY = 5;
+}
+
+enum Sort {
+  SORTASC = 0;
+  SORTDESC = 1;
+  SORTPOPULAR = 2;
+}
+
+enum ThreadStatus {
+  THREADSTATUSNORMAL = 0;
+  THREADSTATUSHIDE = 1;
+  THREADSTATUSCOLLAPSED = 2;
+}
+
+enum UserRole {
+  USERROLENORMAL = 0;
+  USERROLEADMIN = 1;
+  USERROLESUPERADMIN = 2;
+}
+
+enum UserStatus {
+  USERSTATUSNORMAL = 0;
+  USERSTATUSREADONLY = 1;
+  USERSTATUSBANNED = 2;
+}
+
+enum WebSource {
+  WEBSOURCELOCALHOST = 0;
+  WEBSOURCEDEVSERVER = 1;
+  WEBSOURCEPRODSERVER = 2;
+}
+
+message Any {
+  string typeUrl = 1;
+  bytes value = 2;
+}
+
+message AppreciateRequest {
+  uint64 id = 1;
+  int32 amount = 2;
+}
+
+message BoolValue {
+  bool value = 1;
+}
+
+message CategoriesResponse {
+  repeated Category categories = 1;
+}
+
+message Category {
+  Model model = 1;
+  string name = 2;
+  int32 rank = 3;
+  Int32Value openTime = 4;
+  Int32Value closeTime = 5;
+  BoolValue isAlice = 6;
+  BoolValue hideInTimeline = 7;
+  BoolValue disableHate = 8;
+}
+
+message CountReply {
+  uint64 count = 1;
+}
+
+message EmptyRequest {
+}
+
+message FavRequest {
+  uint64 id = 1;
+  bool isFav = 2;
+}
+
+message FishResponse {
+  double fishCount = 1;
+}
+
+message IDRequest {
+  uint64 id = 1;
+}
+
+message IdentitiesResponse {
+  repeated Identity identities = 1;
+}
+
+message Identity {
+  Model model = 1;
+  uint64 userId = 2;
+  string code = 3;
+  IdentityStatus status = 4;
+  IdentityType type = 5;
+  bool isActive = 6;
+  string remark = 7;
+  bool isSpecial = 8;
+}
+
+message Int32Value {
+  int32 value = 1;
+}
+
+message Model {
+  uint64 id = 1;
+  Timestamp createdAt = 2;
+  Timestamp updatedAt = 3;
+  Timestamp deletedAt = 4;
+}
+
+message Notification {
+  Model model = 1;
+  uint64 userId = 2;
+  NotificationType type = 3;
+  UInt64Value sourceId = 4;
+  Any source = 5;
+  string message = 6;
+  uint64 count = 7;
+  bool hasRead = 8;
+  User user = 9;
+  UInt64Value targetId = 10;
+  int64 lastUpdateAt = 11;
+}
+
+message NotificationQueryRequest {
+  int64 last = 1;
+  uint64 pageSize = 2;
+  bool onlyUnread = 3;
+  NotificationType type = 4;
+}
+
+message NotificationResponse {
+  repeated Notification notifications = 1;
+}
+
+message OAuthConfigRequest {
+  OAuthLoginChannel channel = 1;
+  LoginSource source = 2;
+  string account = 3;
+}
+
+message OAuthConfigResponse {
+  string authorizeUrl = 1;
+  string clientId = 2;
+  repeated string scopes = 3;
+}
+
+message OAuthLoginRequest {
+  string code = 1;
+  OAuthLoginChannel channel = 2;
+  LoginSource source = 3;
+  WebSource webSource = 4;
+  string account = 5;
+}
+
+message OAuthLoginResponse {
+  string token = 1;
+}
+
+message Post {
+  Model model = 1;
+  uint64 threadId = 2;
+  uint64 floor = 3;
+  string identityCode = 4;
+  string content = 5;
+  uint64 likeCount = 6;
+  uint64 hateCount = 7;
+  PostStatus status = 8;
+  UInt64Value replyToPostId = 9;
+  StringValue replyToIdentityCode = 10;
+  UInt64Value replyToFloor = 11;
+  bool isLike = 12;
+  bool isHate = 13;
+  Identity identity = 14;
+  Post replyToPost = 15;
+  Thread thread = 16;
+  BoolValue hideIdentity = 17;
+  UInt64Value userThreadIdentityId = 18;
+  UserThreadIdentity userThreadIdentity = 19;
+  uint64 appreciationCount = 20;
+  bool isAppreciated = 21;
+  bool canDelete = 22;
+  string remark = 23;
+  string hideReason = 24;
+  string preview = 25;
+  BoolValue disableHate = 26;
+}
+
+message PostsQueryRequest {
+  uint64 threadId = 1;
+  uint64 last = 2;
+  uint64 top = 3;
+  uint32 size = 4;
+  Sort sort = 5;
+  bool onlyAuthor = 6;
+  bool shouldStatistic = 7;
+}
+
+message PostsQueryRequestEx {
+  uint64 threadId = 1;
+  uint64 last = 2;
+  uint64 top = 3;
+  uint32 size = 4;
+  Sort sort = 5;
+  bool onlyAuthor = 6;
+  LoadDirection direction = 7;
+}
+
+message PostsResponse {
+  repeated Post posts = 1;
+  uint64 total = 2;
+}
+
+message Punishment {
+  Model model = 1;
+  Timestamp endAt = 2;
+  UInt64Value userId = 3;
+  UInt64Value identityId = 4;
+  uint32 type = 5;
+  string reason = 6;
+  UInt64Value categoryId = 7;
+  UInt64Value fromThreadId = 8;
+  UInt64Value fromPostId = 9;
+  Thread fromThread = 10;
+  Post fromPost = 11;
+  bool banUser = 12;
+  uint64 days = 13;
+  Category category = 14;
+  User user = 15;
+  Identity identity = 16;
+  uint64 announcementThreadId = 17;
+}
+
+message PunishmentsResponse {
+  repeated Punishment punishments = 1;
+}
+
+message QuotaResponse {
+  uint64 monthlyRemain = 1;
+  uint64 remain = 2;
+}
+
+message RateRequest {
+  uint64 id = 1;
+  RateType type = 2;
+}
+
+message Report {
+  Model model = 1;
+  uint64 userId = 2;
+  ReportTarget target = 3;
+  ReportType type = 4;
+  uint64 targetId = 5;
+}
+
+message SearchRequest {
+  string keyword = 1;
+  uint32 pageSize = 2;
+  uint32 offset = 3;
+}
+
+message Setting {
+  Model model = 1;
+  uint64 userId = 2;
+  string filteredWords = 3;
+  string filteredTagIds = 4;
+  BoolValue inactiveRead = 5;
+  BoolValue hideBadPosts = 6;
+  BoolValue hideBadThreads = 7;
+  BoolValue enablePushNotifications = 8;
+  BoolValue enableUtilities = 9;
+  string filteredCategoryIds = 10;
+}
+
+message SiteConfig {
+  Model model = 1;
+  string userBgUrl = 2;
+}
+
+message StringValue {
+  string value = 1;
+}
+
+message Subscribe {
+  Model model = 1;
+  uint64 userId = 2;
+  BoolValue subscribeMention = 3;
+  BoolValue subscribePost = 4;
+  uint64 threadId = 5;
+  User user = 6;
+  Thread thread = 7;
+}
+
+message SystemMessage {
+  Model model = 1;
+  string title = 2;
+  string body = 3;
+  BoolValue canRebuttal = 4;
+  BoolValue hasRebuttal = 5;
+  BoolValue rebuttalRejected = 6;
+  UInt64Value fromThreadId = 7;
+  UInt64Value fromPostId = 8;
+  Thread fromThread = 9;
+  Post fromPost = 10;
+}
+
+message Tag {
+  Model model = 1;
+  string name = 2;
+  int64 color = 3;
+  BoolValue hide = 4;
+  BoolValue browsable = 5;
+}
+
+message TagsRequest {
+  bool all = 1;
+}
+
+message TagsResponse {
+  repeated Tag tags = 1;
+}
+
+message Thread {
+  Model model = 1;
+  string title = 2;
+  uint64 categoryId = 3;
+  Category category = 4;
+  repeated Tag tags = 5;
+  string identityCode = 6;
+  string content = 7;
+  uint64 viewCount = 8;
+  uint64 likeCount = 9;
+  uint64 hateCount = 10;
+  uint64 replyCount = 11;
+  bool isTop = 12;
+  bool isFav = 13;
+  bool isLike = 14;
+  bool isHate = 15;
+  ThreadStatus status = 16;
+  int64 lastReplyAt = 17;
+  Identity identity = 18;
+  bool isSage = 19;
+  bool isReadOnly = 20;
+  bool hideInTimeline = 21;
+  BoolValue isAlice = 22;
+  UInt64Value lastRead = 23;
+  bool hasRead = 24;
+  uint64 appreciationCount = 25;
+  bool isAppreciated = 26;
+  bool canDelete = 27;
+  bool hasPopular = 28;
+  string remark = 29;
+  string preview = 30;
+  BoolValue disableHate = 31;
+  string hideReason = 32;
+}
+
+message ThreadsQueryRequest {
+  int64 last = 1;
+  uint32 size = 2;
+  int32 sort = 3;
+  uint64 categoryId = 4;
+  repeated uint64 tagIds = 5;
+}
+
+message ThreadsResponse {
+  repeated Thread threads = 1;
+}
+
+message Timestamp {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+message UInt64Value {
+  uint64 value = 1;
+}
+
+message User {
+  Model model = 1;
+  string account = 2;
+  repeated Identity identities = 3;
+  UserStatus status = 4;
+  UserRole role = 5;
+  Setting setting = 6;
+  UserFish fish = 7;
+  UserStat stat = 8;
+}
+
+message UserFish {
+  Model model = 1;
+  uint64 userId = 2;
+  double fishCount = 3;
+}
+
+message UserStat {
+  uint64 userId = 1;
+  int64 likedCount = 2;
+  int64 threadCount = 3;
+  int64 appreciationCount = 4;
+}
+
+message UserStatsResponse {
+  int64 threadCount = 1;
+  int64 postCount = 2;
+  int64 gotLikeCount = 3;
+  int64 gotHateCount = 4;
+  int64 sentLikeCount = 5;
+  int64 sentHateCount = 6;
+}
+
+message UserThreadIdentity {
+  Model model = 1;
+  uint64 threadId = 2;
+  uint64 userId = 3;
+  uint64 index = 4;
+  Thread thread = 5;
+  User user = 6;
+  string aliceCode = 7;
+}

@@ -1,0 +1,20 @@
+// Gradle init script: prefer Aliyun mirrors (Google Maven / Maven Central / plugin portal) in CN networks.
+// Usage: ./gradlew --init-script ../scripts/gradle-mirror.gradle assembleRelease
+def addMirrors = { repos ->
+    repos.maven { url 'https://maven.aliyun.com/repository/google' }
+    repos.maven { url 'https://maven.aliyun.com/repository/public' }
+    repos.maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+}
+
+settingsEvaluated { settings ->
+    addMirrors(settings.pluginManagement.repositories)
+    try {
+        addMirrors(settings.dependencyResolutionManagement.repositories)
+    } catch (Throwable ignored) {
+    }
+}
+
+allprojects { project ->
+    addMirrors(project.buildscript.repositories)
+    addMirrors(project.repositories)
+}

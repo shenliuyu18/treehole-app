@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "亦可赛艇",
+    "slug": "treehole-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": [
+      "treehole",
+      "treehole-auth"
+    ],
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "space.treehole.app"
+    },
+    "android": {
+      "package": "space.treehole.app",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "./plugins/withReleaseSigning"
+    ],
+    "extra": {
+      "router": {}
+    }
+  }
+}

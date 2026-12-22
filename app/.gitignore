@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.log
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+mock-server/.server.log
+mock-server/.demo-rsa.json
+mock-server/.demo-priv.b64
