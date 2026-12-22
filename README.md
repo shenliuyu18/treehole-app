@@ -3,6 +3,7 @@
 [![Android CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/android-release.yml)
 [![iOS CI & Release](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml/badge.svg)](https://github.com/shenliuyu18/treehole-app/actions/workflows/ios-release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/shenliuyu18/treehole-app)](https://github.com/shenliuyu18/treehole-app/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **亦可赛艇**（上海交通大学校园匿名社区）的非官方第三方客户端，支持 Android 与 iOS。基于 Expo SDK 54 + React Native + TypeScript 开发，覆盖网页版核心功能，并针对移动端做了完整适配。
 
@@ -110,4 +111,4 @@ CI 工作流：[`android-release.yml`](.github/workflows/android-release.yml)（
 
 ## 许可证
 
-本项目尚未指定开源许可证，保留所有权利。如需使用或分发，请先联系作者。
+本项目采用 [MIT 许可证](LICENSE)。
