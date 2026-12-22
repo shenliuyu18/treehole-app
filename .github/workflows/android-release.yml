@@ -86,6 +86,8 @@ jobs:
               echo "keyAlias=$KEY_ALIAS"
               echo "keyPassword=$KEY_PASSWORD"
             } > android/keystore.properties
+            keytool -list -keystore android/app/release.keystore -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+            echo "Release keystore OK: $(sha256sum android/app/release.keystore | cut -d' ' -f1)"
           else
             echo "::warning::Release keystore secrets not configured; falling back to debug signing"
             {
