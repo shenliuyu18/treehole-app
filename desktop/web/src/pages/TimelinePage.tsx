@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, authOpts, errorMessage } from '../api/client';
 import type { Thread, ThreadsResponse } from '../grpc/types';
@@ -38,7 +38,7 @@ export default function TimelinePage({ token, kind, selected, onSelect, filter, 
     queryFn: ({ pageParam }) => {
       const req = {
         size: PAGE,
-        last: pageParam as string | undefined,
+        last: pageParam as string,
         categoryId: activeCategory || undefined,
         tagIds: tagFilter ? [tagFilter] : undefined,
       };
@@ -46,14 +46,39 @@ export default function TimelinePage({ token, kind, selected, onSelect, filter, 
         ? api.getHottestThreads(req, authOpts(token))
         : api.getLatestThreads(req, authOpts(token));
     },
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last: ThreadsResponse) => {
+    initialPageParam: '0',
+    getNextPageParam: (last: ThreadsResponse, allPages: ThreadsResponse[]) => {
       const arr = last.threads ?? [];
-      return arr.length >= PAGE ? arr[arr.length - 1].model?.id : undefined;
+      if (arr.length < PAGE) return undefined;
+      if (kind === 'trend') {
+        const seen = new Set<string>();
+        for (const page of allPages.slice(0, -1)) {
+          for (const t of page.threads ?? []) if (t.model?.id) seen.add(t.model.id);
+        }
+        if (arr.every((t) => t.model?.id && seen.has(t.model.id))) return undefined;
+        return String(allPages.reduce((n, p) => n + (p.threads?.length ?? 0), 0));
+      }
+      const cursor = arr[arr.length - 1]?.lastReplyAt;
+      if (!cursor || cursor === '0') return undefined;
+      const prev = allPages[allPages.length - 2]?.threads ?? [];
+      if (prev.length && prev[prev.length - 1]?.lastReplyAt === cursor) return undefined;
+      return cursor;
     },
   });
 
-  const all = useMemo(() => (q.data?.pages ?? []).flatMap((p: ThreadsResponse) => p.threads ?? []), [q.data]);
+  const all = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Thread[] = [];
+    for (const page of q.data?.pages ?? []) {
+      for (const t of page.threads ?? []) {
+        const id = t.model?.id;
+        if (id && seen.has(id)) continue;
+        if (id) seen.add(id);
+        out.push(t);
+      }
+    }
+    return out;
+  }, [q.data]);
   const list: Thread[] = useMemo(() => {
     if (kind !== 'timeline' || !prefs) return all;
     return all.filter((t) => !isExcludedFromTimeline(t, prefs));
@@ -66,6 +91,14 @@ export default function TimelinePage({ token, kind, selected, onSelect, filter, 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length]);
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = q;
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage || isPending) return;
+    if (el.scrollHeight <= el.clientHeight + 40) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isPending, fetchNextPage, list.length]);
 
   const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
@@ -99,7 +132,7 @@ export default function TimelinePage({ token, kind, selected, onSelect, filter, 
           ))}
         </div>
       )}
-      <div className="list" onScroll={onScroll}>
+      <div className="list" ref={listRef} onScroll={onScroll}>
         {q.isPending && <div className="center">加载中…</div>}
         {q.isError && <div className="center">{errorMessage(q.error)}</div>}
         {!q.isPending && !q.isError && list.length === 0 && <div className="center">还没有帖子</div>}

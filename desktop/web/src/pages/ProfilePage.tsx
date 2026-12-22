@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, authOpts, errorMessage, isAlreadyCheckedInError } from '../api/client';
 import type { Identity, Post, Thread, ThreadsResponse, User } from '../grpc/types';
@@ -39,22 +39,47 @@ function MyThreadList({
   const prefs = useDisplayPrefs(token);
   const q = useInfiniteQuery({
     queryKey: ['my', tab, token],
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: '0',
     queryFn: ({ pageParam }) => {
       const req = { size: PAGE_SIZE, last: pageParam };
       if (tab === 'participations') return api.getUserParticipateThreads(req, authOpts(token));
       if (tab === 'favorites') return api.getUserFavThreads(req, authOpts(token));
       return api.getUserThreads(req, authOpts(token));
     },
-    getNextPageParam: (last: ThreadsResponse) => {
+    getNextPageParam: (last: ThreadsResponse, allPages: ThreadsResponse[]) => {
       const arr = last.threads ?? [];
-      return arr.length >= PAGE_SIZE ? arr[arr.length - 1].model?.id : undefined;
+      if (arr.length < PAGE_SIZE) return undefined;
+      const cursor = arr[arr.length - 1]?.lastReplyAt;
+      if (!cursor || cursor === '0') return undefined;
+      const prev = allPages[allPages.length - 2]?.threads ?? [];
+      if (prev.length && prev[prev.length - 1]?.lastReplyAt === cursor) return undefined;
+      return cursor;
     },
   });
-  const list: Thread[] = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.threads ?? []), [q.data]);
+  const list: Thread[] = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Thread[] = [];
+    for (const page of q.data?.pages ?? []) {
+      for (const t of page.threads ?? []) {
+        const id = t.model?.id;
+        if (id && seen.has(id)) continue;
+        if (id) seen.add(id);
+        out.push(t);
+      }
+    }
+    return out;
+  }, [q.data]);
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = q;
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage || isPending) return;
+    if (el.scrollHeight <= el.clientHeight + 40) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isPending, fetchNextPage, list.length]);
 
   return (
-    <div className="my-list" onScroll={(e) => {
+    <div className="my-list" ref={listRef} onScroll={(e) => {
       const el = e.currentTarget;
       if (q.hasNextPage && !q.isFetchingNextPage && el.scrollTop + el.clientHeight >= el.scrollHeight - 160) q.fetchNextPage();
     }}>
@@ -82,8 +107,16 @@ function MyPostsList({ token, onOpenThread }: { token: string; onOpenThread: (id
   });
   const posts: Post[] = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.posts ?? []), [q.data]);
 
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = q;
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage || isPending) return;
+    if (el.scrollHeight <= el.clientHeight + 40) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isPending, fetchNextPage, posts.length]);
+
   return (
-    <div className="my-list" onScroll={(e) => {
+    <div className="my-list" ref={listRef} onScroll={(e) => {
       const el = e.currentTarget;
       if (q.hasNextPage && !q.isFetchingNextPage && el.scrollTop + el.clientHeight >= el.scrollHeight - 160) q.fetchNextPage();
     }}>
