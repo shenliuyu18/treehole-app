@@ -66,8 +66,8 @@ npm run mock   # 本地 mock gRPC-Web 服务（默认 127.0.0.1:8787，token: mo
 
 CI 工作流见 [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)：
 
-- 推送到 `main` 或 PR：typecheck、单测、构建 release APK 并上传 artifact
-- 推送 `v*` 标签：构建并创建 GitHub Release，上传 `treehole.apk`
+- 推送到 `main` 或 PR：typecheck、单测、构建 release APK 并上传 artifact（含 `x86_64` 供模拟器验证）
+- 推送 `v*` 标签：构建并创建 GitHub Release，上传 `treehole.apk`（release 包开启 R8/资源压缩/bundle 压缩，仅打包 `arm64-v8a` + `armeabi-v7a`）
 
 Release 签名通过仓库 Secrets 注入：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；未配置时回退为 debug 签名。
 

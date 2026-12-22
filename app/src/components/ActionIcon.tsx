@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 import { useTheme } from '../store/prefs';
