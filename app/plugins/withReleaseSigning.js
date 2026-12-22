@@ -7,6 +7,14 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }`;
 
+const DEBUG_ONLY = `        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+`;
+
 const RELEASE_SIGNING = `        release {
             if (keystorePropertiesFile.exists()) {
                 storeFile file(keystoreProperties['storeFile'])
@@ -16,6 +24,9 @@ const RELEASE_SIGNING = `        release {
             }
         }
     }
+    buildTypes {`;
+
+const DEBUG_AND_BUILD_TYPES = `${DEBUG_ONLY}    }
     buildTypes {`;
 
 module.exports = function withReleaseSigning(config) {
@@ -31,18 +42,12 @@ module.exports = function withReleaseSigning(config) {
       );
     }
     if (!src.includes('signingConfigs.release')) {
-      src = src.replace(
-        /        debug \{\n            storeFile file\('debug\.keystore'\)\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        \}\n    \}\n    buildTypes \{/,
-        `        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-        }
-${RELEASE_SIGNING}`,
-      );
+      src = src.replace(DEBUG_AND_BUILD_TYPES, `${DEBUG_ONLY}${RELEASE_SIGNING}`);
     }
-    src = src.replace(/(release \{\n(?:.*\n)*?\s*)signingConfig signingConfigs\.debug/, '$1signingConfig signingConfigs.release');
+    src = src.replace(
+      /(    buildTypes \{\n[\s\S]*?        release \{\n[\s\S]*?)signingConfig signingConfigs\.debug/,
+      '$1signingConfig signingConfigs.release',
+    );
     cfg.modResults.contents = src;
     return cfg;
   });
