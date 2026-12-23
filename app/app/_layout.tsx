@@ -6,6 +6,7 @@ import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { gateAction } from '../src/auth/gate';
 import { ToastProvider } from '../src/components/Toast';
 import { ApiError } from '../src/grpc/transport';
 import { usePrefs, useTheme } from '../src/store/prefs';
@@ -24,17 +25,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-// Routes a guest may open: public feeds, boards/categories/tags, read-only
-// thread detail, and settings (theme only). Everything account-bound
-// (compose, identities, my/*, rsa, search/notifications/profile tabs) is
-// bounced back to the timeline even via deep link.
-function isGuestAllowedRoute(segments: string[]): boolean {
-  const [first, second] = segments;
-  if (!first) return true;
-  if (first === '(tabs)') return !second || second === 'index' || second === 'trend';
-  return ['thread', 'category', 'tag', 'boards', 'settings', 'login'].includes(first);
-}
 
 function GuestBanner() {
   const { colors } = useTheme();
@@ -63,27 +53,20 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const hydrated = useSession((s) => s.hydrated);
   const token = useSession((s) => s.token);
   const guest = useSession((s) => s.guest);
-  const exitGuest = useSession((s) => s.exitGuest);
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    if (!hydrated) return;
-    const onLogin = segments[0] === 'login';
-    if (guest && onLogin) {
-      // Login calls must go to the real backend, never the guest proxy.
-      exitGuest();
-      return;
-    }
-    if (!token && !guest && !onLogin) {
-      router.replace('/login');
-      return;
-    }
-    if (guest && !isGuestAllowedRoute(segments as string[])) {
-      router.replace('/');
-    }
-  }, [hydrated, token, guest, segments, router, exitGuest]);
+    const action = gateAction({
+      hydrated,
+      hasToken: !!token,
+      guest,
+      segments: segments as string[],
+    });
+    if (action === 'to-login') router.replace('/login');
+    else if (action === 'to-home') router.replace('/');
+  }, [hydrated, token, guest, segments, router]);
 
   if (!hydrated) return null;
   return (

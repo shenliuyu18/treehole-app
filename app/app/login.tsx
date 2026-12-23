@@ -25,6 +25,7 @@ export default function LoginScreen() {
   const toast = useToast();
   const signIn = useSession((s) => s.signIn);
   const enterGuest = useSession((s) => s.enterGuest);
+  const exitGuest = useSession((s) => s.exitGuest);
   const codeInputRef = useRef<TextInput>(null);
 
   const [account, setAccount] = useState('');
@@ -50,6 +51,7 @@ export default function LoginScreen() {
       toast.show('请输入交大邮箱用户名', 'warning');
       return;
     }
+    exitGuest();
     setSending(true);
     try {
       await api.requestEmailCode(normalized, source);
@@ -73,6 +75,7 @@ export default function LoginScreen() {
       toast.show(errorMessage(err), 'warning');
       return;
     }
+    exitGuest();
     setBusy(true);
     try {
       const res = await api.loginWithEmail(normalizeEmailAccount(account), validateEmailCode(code), source);
@@ -90,6 +93,7 @@ export default function LoginScreen() {
 
   const doJAccountLogin = async () => {
     if (jaccountBusy) return;
+    exitGuest();
     setJaccountBusy(true);
     try {
       const cfg = await api.getOAuthConfig({ channel: 0, source });
