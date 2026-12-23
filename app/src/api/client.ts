@@ -5,12 +5,43 @@ import { ApiError } from '../grpc/transport';
 // server-side; the app itself never carries a token in guest mode.
 export const GUEST_API_BASE = process.env.EXPO_PUBLIC_GUEST_API_BASE || 'https://guest.shenliuyu18.ccwu.cc';
 
+// Same read-only proxy bound to a second zone: on some carrier/WiFi networks
+// one Cloudflare zone is unreachable (DNS/SNI filtering) while another
+// works, so guest requests fail over across bases on network errors.
+export const GUEST_API_BASES: string[] = process.env.EXPO_PUBLIC_GUEST_API_BASE
+  ? [GUEST_API_BASE]
+  : [GUEST_API_BASE, 'https://guest.wzrysly.ccwu.cc'];
+
+let guestBaseIndex = 0;
+
+export function guestFailoverFetch(bases: string[] = GUEST_API_BASES): typeof fetch {
+  return async (input, init) => {
+    const url = String(input);
+    let lastError: unknown;
+    for (let attempt = 0; attempt < bases.length; attempt++) {
+      const index = (guestBaseIndex + attempt) % bases.length;
+      const target = url.replace(/^https?:\/\/[^/]+/, bases[index]);
+      try {
+        const res = await fetch(target, init);
+        guestBaseIndex = index;
+        return res;
+      } catch (err) {
+        // Only network-level failures (DNS/connect/TLS) fail over; HTTP and
+        // gRPC errors are real answers from a reachable proxy.
+        if ((err as { name?: string })?.name === 'AbortError') throw err;
+        lastError = err;
+      }
+    }
+    throw lastError;
+  };
+}
+
 export function resolveApiBase(guest: boolean): string {
   return guest ? GUEST_API_BASE : process.env.EXPO_PUBLIC_API_BASE || DEFAULT_API_BASE;
 }
 
 const authedClient: TreeHoleClient = createClient();
-const guestClient: TreeHoleClient = createClient(GUEST_API_BASE);
+const guestClient: TreeHoleClient = createClient(GUEST_API_BASE, guestFailoverFetch());
 
 let guestMode = false;
 

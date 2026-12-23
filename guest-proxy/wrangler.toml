@@ -24,3 +24,9 @@ simple = { limit = 60, period = 60 }
 
 [observability]
 enabled = true
+
+# Backup zone for networks where the primary zone is unreachable; the app
+# fails guest requests over between the two bases on network errors.
+[[routes]]
+pattern = "guest.wzrysly.ccwu.cc"
+custom_domain = true

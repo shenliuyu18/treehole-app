@@ -1,6 +1,12 @@
 # 亦可赛艇第三方客户端
 
-Android / iOS / Windows / macOS 多平台版本。
+Android / iOS 版本（桌面端暂未发布）。
+
+## v1.0.2 更新
+
+- 修复游客预览入口点击闪回登录页的问题
+- 游客预览只读：无需登录即可浏览时间线/热门/版块/帖子详情，搜索与互动不可用；网络不通时自动切换备用域名
+- 游客预览依赖维护者会话，2027-01-05 后可能暂时不可用，届时请登录使用
 
 ## 功能
 
@@ -26,15 +32,3 @@ Android / iOS / Windows / macOS 多平台版本。
 - `treehole-unsigned.ipa` 为未签名包，需用 AltStore / SideStore 等工具自签侧载
 - 免费 Apple ID 签名有效期 7 天，到期需续签
 
-### 桌面端（Windows / macOS）
-
-- Windows：`treehole-desktop-windows-x64-setup.exe`（Windows 10/11 x64，NSIS 安装包）
-- macOS：`treehole-desktop-macos-universal.dmg`（Apple Silicon / Intel 通用包；ad-hoc 签名未公证，首次打开需右键「打开」或执行 `xattr -cr`）
-- 桌面端提供登录、时间线、热门、版块、搜索直达、帖子详情与互动、发帖、通知、我的、偏好设置（含浅色/深色主题）与 RSA 工具；jAccount 登录通过 `treehole-auth://` 深链回调
-
-应用包名 / Bundle ID：`space.treehole.app`（桌面端 `space.treehole.app.desktop`）
-
-## 说明
-
-- 非官方第三方客户端，与上海交通大学及树洞运营方无关
-- 登录与所有数据均通过官方服务（treehole.jovianix.com）完成，客户端不保存账号密码

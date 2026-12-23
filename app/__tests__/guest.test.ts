@@ -98,3 +98,31 @@ test('transport surfaces the proxy JSON error code with the HTTP status', async 
     return true;
   });
 });
+
+test('guest failover fetch switches base on network error only', async () => {
+  const { guestFailoverFetch } = await import('../src/api/client');
+  const bases = ['https://a.example', 'https://b.example'];
+  const seen: string[] = [];
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input: unknown) => {
+      seen.push(String(input));
+      if (String(input).startsWith('https://a.example')) throw new TypeError('Network request failed');
+      return new Response('ok', { status: 200 });
+    };
+    const res = await guestFailoverFetch(bases)('https://a.example/model.TreeHole/Ping', { method: 'POST' });
+    assert.equal(res.status, 200);
+    assert.deepEqual(seen, ['https://a.example/model.TreeHole/Ping', 'https://b.example/model.TreeHole/Ping']);
+    // HTTP error from a reachable proxy is an answer, not a failover trigger.
+    seen.length = 0;
+    globalThis.fetch = async (input: unknown) => {
+      seen.push(String(input));
+      return new Response('no', { status: 503 });
+    };
+    const res2 = await guestFailoverFetch(bases)('https://b.example/model.TreeHole/Ping', { method: 'POST' });
+    assert.equal(res2.status, 503);
+    assert.equal(seen.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
