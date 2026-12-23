@@ -167,11 +167,21 @@ export class GrpcWebTransport {
           throw new ApiError(message, code);
         }
       }
-      if (!res.ok && !grpcContentType) {
-        throw new ApiError(`HTTP ${res.status}`, res.status);
-      }
       if (!res.ok) {
-        throw new ApiError(`HTTP ${res.status}`, res.status);
+        // Non-gRPC HTTP errors (e.g. the guest proxy's 503/429 JSON body)
+        // carry a machine-readable error code; surface it as the message so
+        // callers can map it to user-facing copy. Code stays the HTTP status.
+        let detail = '';
+        if (!grpcContentType && contentType.includes('json')) {
+          try {
+            const parsed = JSON.parse(decodeUtf8(raw)) as { error?: unknown; message?: unknown };
+            if (typeof parsed.error === 'string') detail = parsed.error;
+            else if (typeof parsed.message === 'string') detail = parsed.message;
+          } catch {
+            detail = '';
+          }
+        }
+        throw new ApiError(detail || `HTTP ${res.status}`, res.status);
       }
       return frames?.data[0] ?? new Uint8Array(0);
     } catch (err) {

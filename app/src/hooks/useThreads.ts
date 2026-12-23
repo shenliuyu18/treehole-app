@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, authOpts } from '../api/client';
 import { Sort, type Thread, type ThreadsResponse } from '../grpc/types';
-import { useToken } from './queries';
+import { useGuest, useModeKey, useToken } from './queries';
 
 export type ThreadFeedKind = 'latest' | 'hottest' | 'user' | 'participate' | 'favorites';
 
@@ -39,9 +39,14 @@ async function fetchFeedPage(
 
 export function useThreadFeed(kind: ThreadFeedKind, opts: ThreadFeedOptions = {}) {
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
+  // Guests may only read the public latest/hottest feeds; user-scoped kinds
+  // (my threads / participated / favorites) stay token-only.
+  const guestAllowed = kind === 'latest' || kind === 'hottest';
   return useInfiniteQuery({
-    queryKey: ['feed', kind, opts.categoryId ?? '', opts.tagId ?? ''],
-    enabled: !!token && (opts.enabled ?? true),
+    queryKey: ['feed', mode, kind, opts.categoryId ?? '', opts.tagId ?? ''],
+    enabled: (!!token || (guest && guestAllowed)) && (opts.enabled ?? true),
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
       const res = await fetchFeedPage(kind, token, opts, pageParam, signal);

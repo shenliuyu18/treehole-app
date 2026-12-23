@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, authOpts } from '../api/client';
 import { LoadDirection, Sort, type Post } from '../grpc/types';
-import { useToken } from './queries';
+import { useGuest, useModeKey, useToken } from './queries';
 
 export const POST_PAGE_SIZE = 15;
 
@@ -28,13 +28,15 @@ function initialParam(targetFloor?: string): PostPageParam {
 
 export function useThreadPosts(threadId: string, opts: UseThreadPostsOptions = {}) {
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
   const sort = opts.sort ?? Sort.ASC;
   const onlyAuthor = !!opts.onlyAuthor;
   const targetFloor = opts.targetFloor ?? '';
 
   return useInfiniteQuery({
-    queryKey: ['thread-posts', threadId, sort, onlyAuthor, targetFloor],
-    enabled: !!token && !!threadId,
+    queryKey: ['thread-posts', mode, threadId, sort, onlyAuthor, targetFloor],
+    enabled: (!!token || guest) && !!threadId,
     initialPageParam: initialParam(targetFloor),
     queryFn: async ({ pageParam, signal }) => {
       const res = await api.getThreadPostsEx(

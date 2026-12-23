@@ -1,13 +1,63 @@
-import { createClient, type CallOptions, type TreeHoleClient } from '../grpc/client';
+import { createClient, DEFAULT_API_BASE, type CallOptions, type TreeHoleClient } from '../grpc/client';
 import { ApiError } from '../grpc/transport';
 
-export const api: TreeHoleClient = createClient();
+// Guest preview goes through a read-only proxy that holds the session token
+// server-side; the app itself never carries a token in guest mode.
+export const GUEST_API_BASE = process.env.EXPO_PUBLIC_GUEST_API_BASE || 'https://guest.shenliuyu18.ccwu.cc';
+
+export function resolveApiBase(guest: boolean): string {
+  return guest ? GUEST_API_BASE : process.env.EXPO_PUBLIC_API_BASE || DEFAULT_API_BASE;
+}
+
+const authedClient: TreeHoleClient = createClient();
+const guestClient: TreeHoleClient = createClient(GUEST_API_BASE);
+
+let guestMode = false;
+
+export function setGuestMode(guest: boolean): void {
+  guestMode = guest;
+}
+
+export function isGuestMode(): boolean {
+  return guestMode;
+}
+
+// Existing call sites keep using the `api` singleton; it delegates to the
+// client for the current mode so guest requests hit the proxy host and
+// logged-in requests keep hitting the real backend unchanged.
+export function activeApiClient(): TreeHoleClient {
+  return guestMode ? guestClient : authedClient;
+}
+
+export const api: TreeHoleClient = new Proxy(authedClient, {
+  get(_target, prop) {
+    const client = activeApiClient();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});
 
 export function authOpts(token: string | null | undefined, signal?: AbortSignal): CallOptions {
+  if (guestMode) return { signal };
   return token ? { token, signal } : { signal };
 }
 
+export const GUEST_UNAVAILABLE_MESSAGE = '游客预览暂时不可用，请登录后使用';
+export const GUEST_RATE_LIMIT_MESSAGE = '游客预览访问太频繁，请稍后再试或登录后使用';
+
+// The guest proxy reports degradation as HTTP 503 { error: 'guest_unavailable' }
+// (token expired / kill switch) and rate limiting as HTTP 429. Map both to
+// guest-specific copy instead of surfacing raw HTTP errors.
+export function guestErrorMessage(err: unknown, guest: boolean = guestMode): string | null {
+  if (!guest || !(err instanceof ApiError)) return null;
+  if (err.code === 503 || err.message.includes('guest_unavailable')) return GUEST_UNAVAILABLE_MESSAGE;
+  if (err.code === 429) return GUEST_RATE_LIMIT_MESSAGE;
+  return null;
+}
+
 export function errorMessage(err: unknown): string {
+  const guestMessage = guestErrorMessage(err);
+  if (guestMessage) return guestMessage;
   if (err instanceof Error && err.message) return err.message;
   return '操作失败';
 }

@@ -8,6 +8,17 @@ export function useToken(): string | null {
   return useSession((s) => s.token);
 }
 
+export function useGuest(): boolean {
+  return useSession((s) => s.guest);
+}
+
+// Cache partition between guest-proxy data and logged-in data: the two must
+// never serve each other's cached responses (guest payloads carry the proxy
+// account's per-user flags such as isFav/hasRead).
+export function useModeKey(): 'guest' | 'auth' {
+  return useGuest() ? 'guest' : 'auth';
+}
+
 export function useProfile() {
   const token = useToken();
   return useQuery({
@@ -23,32 +34,38 @@ export function useDisplayPrefs(): DisplayPrefs {
   return useMemo(() => prefsFromSetting(data?.setting), [data?.setting]);
 }
 
-export function useCategories() {
+export function useCategories(enabled = true) {
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', mode],
     queryFn: async () => (await api.getAllCategories(authOpts(token))).categories ?? [],
-    enabled: !!token,
+    enabled: enabled && (!!token || guest),
     staleTime: 300_000,
   });
 }
 
-export function useAllTags() {
+export function useAllTags(enabled = true) {
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
   return useQuery({
-    queryKey: ['tags', 'all'],
+    queryKey: ['tags', 'all', mode],
     queryFn: async () => (await api.getAllTags(true, authOpts(token))).tags ?? [],
-    enabled: !!token,
+    enabled: enabled && (!!token || guest),
     staleTime: 300_000,
   });
 }
 
-export function useBrowsableTags() {
+export function useBrowsableTags(enabled = true) {
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
   return useQuery({
-    queryKey: ['tags', 'browsable'],
+    queryKey: ['tags', 'browsable', mode],
     queryFn: async () => (await api.getBrowsableTags(authOpts(token))).tags ?? [],
-    enabled: !!token,
+    enabled: enabled && (!!token || guest),
     staleTime: 300_000,
   });
 }

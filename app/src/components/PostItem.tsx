@@ -30,6 +30,9 @@ interface PostItemProps {
   onCopyLink: (post: Post) => void;
   onOpenRsa: (params: RsaHintParams) => void;
   highlighted?: boolean;
+  // Guest preview: hide every write/interaction affordance (appreciate,
+  // reply, rate, report, delete, RSA entry); only copy-link remains.
+  readOnly?: boolean;
 }
 
 export function PostItem({
@@ -44,6 +47,7 @@ export function PostItem({
   onCopyLink,
   onOpenRsa,
   highlighted,
+  readOnly,
 }: PostItemProps) {
   const { colors } = useTheme();
   const [revealed, setRevealed] = useState(false);
@@ -125,7 +129,7 @@ export function PostItem({
           <MarkdownView content={content} />
         </View>
 
-        {ciphers.length > 0 ? (
+        {!readOnly && ciphers.length > 0 ? (
           <Pressable
             onPress={() => onOpenRsa({ cipher: ciphers[0] })}
             style={[styles.rsaBar, { backgroundColor: colors.badgeBg }]}
@@ -133,7 +137,7 @@ export function PostItem({
             <Ionicons name="lock-closed-outline" size={14} color={colors.primary} />
             <Text style={[styles.rsaText, { color: colors.primary }]}>检测到 {ciphers.length} 段候选密文 · 去解密</Text>
           </Pressable>
-        ) : publicKeys.length > 0 ? (
+        ) : !readOnly && publicKeys.length > 0 ? (
           <Pressable
             onPress={() => onOpenRsa({ publicKey: publicKeys[0] })}
             style={[styles.rsaBar, { backgroundColor: colors.badgeBg }]}
@@ -145,6 +149,7 @@ export function PostItem({
 
         <View style={styles.footerRow}>
           <View style={styles.actions}>
+            {readOnly ? null : (
             <ActionIcon
               icon="beer-outline"
               activeIcon="beer"
@@ -156,7 +161,9 @@ export function PostItem({
               confirmText="确定花费 1 个小鱼干感谢层主？"
               onPress={() => onAppreciate(post)}
             />
-            <ActionIcon icon="chatbubble-outline" onPress={() => onReply(post)} />
+            )}
+            {readOnly ? null : <ActionIcon icon="chatbubble-outline" onPress={() => onReply(post)} />}
+            {readOnly ? null : (
             <ActionIcon
               icon="thumbs-up-outline"
               activeIcon="thumbs-up"
@@ -166,7 +173,8 @@ export function PostItem({
               activeColor={colors.primary}
               onPress={() => onRate(post, 'like')}
             />
-            {!disableHate ? (
+            )}
+            {!readOnly && !disableHate ? (
               <ActionIcon
                 icon="thumbs-down-outline"
                 activeIcon="thumbs-down"
@@ -184,6 +192,7 @@ export function PostItem({
 
         {menuOpen ? (
           <View style={[styles.menu, { backgroundColor: colors.inputBg, borderColor: colors.cardBorder }]}>
+            {readOnly ? null : (
             <Pressable
               style={styles.menuItem}
               onPress={() => {
@@ -194,6 +203,7 @@ export function PostItem({
               <Ionicons name="flag-outline" size={15} color={colors.textSecondary} />
               <Text style={[styles.menuText, { color: colors.text }]}>举报</Text>
             </Pressable>
+            )}
             <Pressable
               style={styles.menuItem}
               onPress={() => {
@@ -204,7 +214,7 @@ export function PostItem({
               <Ionicons name="link-outline" size={15} color={colors.textSecondary} />
               <Text style={[styles.menuText, { color: colors.text }]}>复制本层链接</Text>
             </Pressable>
-            {post.canDelete ? (
+            {!readOnly && post.canDelete ? (
               <Pressable
                 style={styles.menuItem}
                 onPress={() => {

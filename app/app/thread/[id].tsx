@@ -19,7 +19,7 @@ import { SubscribeDialog } from '../../src/components/SubscribeDialog';
 import { EmptyState, ErrorState, Loading } from '../../src/components/StateViews';
 import { useToast } from '../../src/components/Toast';
 import { ReportTarget, Sort, type Post, type Thread } from '../../src/grpc/types';
-import { useDisplayPrefs, useProfile, useToken } from '../../src/hooks/queries';
+import { useDisplayPrefs, useGuest, useModeKey, useProfile, useToken } from '../../src/hooks/queries';
 import { flattenPostPages, useThreadPosts } from '../../src/hooks/useThreadPosts';
 import { planRateChange, rateStateOf, rateValue, threadDisplay } from '../../src/rules/fold';
 import { useTheme } from '../../src/store/prefs';
@@ -41,6 +41,8 @@ export default function ThreadScreen() {
   const threadId = String(params.id ?? '');
   const initialFloor = params.floor ? String(params.floor) : '';
   const token = useToken();
+  const guest = useGuest();
+  const mode = useModeKey();
   const prefs = useDisplayPrefs();
   const router = useRouter();
   const toast = useToast();
@@ -76,9 +78,12 @@ export default function ThreadScreen() {
   const scrolledForFloor = useRef('');
 
   const threadQuery = useQuery({
-    queryKey: ['thread', threadId],
-    queryFn: async ({ signal }) => api.getThread(threadId, { ...authOpts(token, signal), shouldStatistic: true }),
-    enabled: !!token && !!threadId,
+    queryKey: ['thread', mode, threadId],
+    // Guests must not count toward view statistics (the proxy also rewrites
+    // this server-side as a backstop).
+    queryFn: async ({ signal }) =>
+      api.getThread(threadId, { ...authOpts(token, signal), shouldStatistic: !guest }),
+    enabled: (!!token || guest) && !!threadId,
   });
   const thread = threadQuery.data;
 
@@ -98,17 +103,17 @@ export default function ThreadScreen() {
 
   const updateThreadCache = useCallback(
     (patch: Thread) => {
-      qc.setQueryData(['thread', threadId], (old: Thread | undefined) => (old ? { ...old, ...patch } : patch));
+      qc.setQueryData(['thread', mode, threadId], (old: Thread | undefined) => (old ? { ...old, ...patch } : patch));
       qc.invalidateQueries({ queryKey: ['feed'] });
     },
-    [qc, threadId],
+    [qc, mode, threadId],
   );
 
   const updatePostCache = useCallback(
     (next: Post) => {
       const id = next.model?.id;
       if (!id) return;
-      qc.setQueriesData({ queryKey: ['thread-posts', threadId] }, (old: unknown) => {
+      qc.setQueriesData({ queryKey: ['thread-posts', mode, threadId] }, (old: unknown) => {
         const data = old as { pages?: { items: Post[]; nextCursor: string }[] } | undefined;
         if (!data?.pages) return old;
         return {
@@ -120,7 +125,7 @@ export default function ThreadScreen() {
         };
       });
     },
-    [qc, threadId],
+    [qc, mode, threadId],
   );
 
   useEffect(() => {
@@ -423,6 +428,10 @@ export default function ThreadScreen() {
 
             <View style={styles.topicActions}>
               <View style={styles.actionsRow}>
+                {guest ? (
+                  <ActionIcon icon="link-outline" onPress={() => copyLink()} />
+                ) : (
+                <>
                 <ActionIcon
                   icon="beer-outline"
                   activeIcon="beer"
@@ -467,10 +476,12 @@ export default function ThreadScreen() {
                   onPress={() => setSubscribeOpen(true)}
                 />
                 <ActionIcon icon="ellipsis-horizontal" onPress={() => setMenuOpen((v) => !v)} />
+                </>
+                )}
               </View>
             </View>
 
-            {menuOpen ? (
+            {!guest && menuOpen ? (
               <View style={[styles.menu, { backgroundColor: colors.inputBg, borderColor: colors.cardBorder }]}>
                 <Pressable
                   style={styles.menuItem}
@@ -611,6 +622,7 @@ export default function ThreadScreen() {
             thread={thread}
             prefs={prefs}
             highlighted={!!highlightFloor && item.floor === highlightFloor}
+            readOnly={guest}
             onReply={(post) => setReplyTo(post)}
             onRate={handleRatePost}
             onAppreciate={(post) => setDialog({ kind: 'appreciatePost', post })}
@@ -667,7 +679,7 @@ export default function ThreadScreen() {
         >
           <Text style={[styles.readOnlyText, { color: colors.textMuted }]}>本主题帖已关闭回复。</Text>
         </View>
-      ) : (
+      ) : guest ? null : (
         <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.card }}>
           <ReplyBar
             identities={identities}
@@ -684,7 +696,7 @@ export default function ThreadScreen() {
       )}
 
       <ConfirmDialog
-        visible={!!dialog}
+        visible={!guest && !!dialog}
         title={dialogContent?.title ?? ''}
         message={dialogContent?.message}
         confirmLabel={dialogContent?.confirmLabel}
@@ -695,7 +707,7 @@ export default function ThreadScreen() {
       />
 
       <SubscribeDialog
-        visible={subscribeOpen}
+        visible={!guest && subscribeOpen}
         mention={subMention}
         post={subPost}
         onChangeMention={setSubMention}

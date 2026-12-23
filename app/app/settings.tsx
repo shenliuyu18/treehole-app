@@ -9,7 +9,7 @@ import { Segmented } from '../src/components/Segmented';
 import { Loading } from '../src/components/StateViews';
 import { useToast } from '../src/components/Toast';
 import type { Setting, User } from '../src/grpc/types';
-import { useAllTags, useCategories, useProfile, useToken } from '../src/hooks/queries';
+import { useAllTags, useCategories, useGuest, useProfile, useToken } from '../src/hooks/queries';
 import { isValidWordsRaw, parseIdList, parseWords, serializeIdList, serializeWords } from '../src/rules/prefs';
 import { usePrefs, useTheme, type ThemePreference } from '../src/store/prefs';
 import { radius } from '../src/theme/tokens';
@@ -50,9 +50,10 @@ export default function SettingsScreen() {
   const toast = useToast();
   const qc = useQueryClient();
   const token = useToken();
+  const guest = useGuest();
   const profile = useProfile();
-  const categories = useCategories();
-  const tags = useAllTags();
+  const categories = useCategories(!guest);
+  const tags = useAllTags(!guest);
   const themePreference = usePrefs((s) => s.preference);
   const setThemePreference = usePrefs((s) => s.setPreference);
 
@@ -81,6 +82,30 @@ export default function SettingsScreen() {
     setExcludeTagIds(parseIdList(setting?.filteredTagIds));
     setHydratedFor(String(profile.dataUpdatedAt));
   }, [profile.data, profile.dataUpdatedAt, hydratedFor]);
+
+  if (guest) {
+    // Account-bound preferences (UpdateSetting) are hidden for guests;
+    // only the local theme preference remains.
+    return (
+      <Screen>
+        <Text style={[styles.section, { color: colors.textMuted }]}>显示模式</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Segmented
+            options={[
+              { label: '浅色', value: 'light' },
+              { label: '深色', value: 'dark' },
+              { label: '跟随系统', value: 'system' },
+            ]}
+            value={themePreference}
+            onChange={(v) => setThemePreference(v as ThemePreference)}
+          />
+        </View>
+        <Text style={[styles.hint, { color: colors.textFaint, marginTop: 16 }]}>
+          游客预览模式下仅可调整显示模式，登录后可使用屏蔽词等偏好设置。
+        </Text>
+      </Screen>
+    );
+  }
 
   if (profile.isPending) {
     return (

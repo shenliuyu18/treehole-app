@@ -1,0 +1,26 @@
+# treehole-app guest-mode read-only proxy.
+# Deploy/rotation/shutdown manual: see README.md in this directory.
+# The account token is NOT configured here; it lives in the TREEHOLE_TOKEN
+# secret (`wrangler secret put TREEHOLE_TOKEN`).
+
+name = "treehole-guest-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Only reachable via the custom domain below, not the workers.dev subdomain.
+workers_dev = false
+
+[[routes]]
+pattern = "guest.shenliuyu18.ccwu.cc"
+custom_domain = true
+
+# Per-IP rate limit: 60 requests/minute. namespace_id must be unique within
+# the account for this limiter; change it if another Worker already uses 1001
+# with different limits (shared namespace_id = shared counters).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[observability]
+enabled = true

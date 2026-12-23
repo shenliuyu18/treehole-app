@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CategoryChip } from '../../src/components/Chip';
 import { ThreadFeedList } from '../../src/components/ThreadFeedList';
-import { useCategories, useDisplayPrefs } from '../../src/hooks/queries';
+import { useCategories, useDisplayPrefs, useGuest } from '../../src/hooks/queries';
 import { useTheme } from '../../src/store/prefs';
 
 export default function TimelineScreen() {
@@ -13,6 +13,7 @@ export default function TimelineScreen() {
   const router = useRouter();
   const prefs = useDisplayPrefs();
   const categories = useCategories();
+  const guest = useGuest();
   const [categoryId, setCategoryId] = useState('');
 
   const header = (
@@ -40,6 +41,7 @@ export default function TimelineScreen() {
         emptyTitle="还没有帖子"
         header={header}
       />
+      {guest ? null : (
       <Pressable
         onPress={() => router.push('/compose')}
         style={({ pressed }) => [styles.fabWrap, { opacity: pressed ? 0.85 : 1 }]}
@@ -53,6 +55,7 @@ export default function TimelineScreen() {
           <Ionicons name="create-outline" size={28} color="#ffffff" />
         </LinearGradient>
       </Pressable>
+      )}
     </View>
   );
 }

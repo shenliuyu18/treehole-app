@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  GUEST_API_BASE,
+  GUEST_RATE_LIMIT_MESSAGE,
+  GUEST_UNAVAILABLE_MESSAGE,
+  activeApiClient,
+  authOpts,
+  errorMessage,
+  guestErrorMessage,
+  isGuestMode,
+  resolveApiBase,
+  setGuestMode,
+} from '../src/api/client';
+import { createClient, DEFAULT_API_BASE } from '../src/grpc/client';
+import { ApiError, GrpcWebTransport, encodeFrame } from '../src/grpc/transport';
+
+function transportHost(client: unknown): string {
+  return (client as { transport: { host: string } }).transport.host;
+}
+
+test('guest base is the read-only proxy, auth base is unchanged', () => {
+  assert.equal(GUEST_API_BASE, 'https://guest.shenliuyu18.ccwu.cc');
+  assert.equal(resolveApiBase(true), GUEST_API_BASE);
+  assert.equal(resolveApiBase(false), process.env.EXPO_PUBLIC_API_BASE || DEFAULT_API_BASE);
+});
+
+test('setGuestMode switches the active client host and strips the token', () => {
+  try {
+    setGuestMode(false);
+    assert.equal(isGuestMode(), false);
+    assert.equal(transportHost(activeApiClient()), resolveApiBase(false));
+    assert.deepEqual(authOpts('tok-1'), { token: 'tok-1', signal: undefined });
+
+    setGuestMode(true);
+    assert.equal(isGuestMode(), true);
+    assert.equal(transportHost(activeApiClient()), GUEST_API_BASE);
+    // Even if a stale token is passed, guest requests must not carry it.
+    assert.deepEqual(authOpts('tok-1'), { signal: undefined });
+    assert.equal(authOpts(null).token, undefined);
+  } finally {
+    setGuestMode(false);
+  }
+});
+
+test('guest client sends no authorization header to the proxy host', async () => {
+  const seen: { url: string; headers: Record<string, string> }[] = [];
+  const trailer = new Uint8Array([0x80, 0, 0, 0, 15, ...new TextEncoder().encode('grpc-status:0\r\n')]);
+  const body = new Uint8Array([...encodeFrame(new Uint8Array(0)), ...trailer]);
+  const mockFetch: typeof fetch = async (url, init) => {
+    seen.push({ url: String(url), headers: init?.headers as Record<string, string> });
+    return new Response(body as unknown as BodyInit, {
+      status: 200,
+      headers: { 'content-type': 'application/grpc-web+proto' },
+    });
+  };
+  setGuestMode(true);
+  try {
+    const client = createClient(GUEST_API_BASE, mockFetch);
+    await client.getLatestThreads({ size: 20 }, authOpts('tok-should-not-leak'));
+  } finally {
+    setGuestMode(false);
+  }
+  assert.equal(seen[0].url, `${GUEST_API_BASE}/model.TreeHole/GetLatestThreads`);
+  assert.equal(seen[0].headers.authorization, undefined);
+});
+
+test('guest degradation errors map to dedicated copy', () => {
+  assert.equal(guestErrorMessage(new ApiError('guest_unavailable', 503), true), GUEST_UNAVAILABLE_MESSAGE);
+  assert.equal(guestErrorMessage(new ApiError('HTTP 503', 503), true), GUEST_UNAVAILABLE_MESSAGE);
+  assert.equal(guestErrorMessage(new ApiError('HTTP 429', 429), true), GUEST_RATE_LIMIT_MESSAGE);
+  // Non-guest mode and unrelated errors keep their original message.
+  assert.equal(guestErrorMessage(new ApiError('HTTP 503', 503), false), null);
+  assert.equal(guestErrorMessage(new ApiError('permission denied', 7), true), null);
+  assert.equal(guestErrorMessage(new Error('boom'), true), null);
+
+  setGuestMode(true);
+  try {
+    assert.equal(errorMessage(new ApiError('guest_unavailable', 503)), GUEST_UNAVAILABLE_MESSAGE);
+    assert.equal(errorMessage(new ApiError('HTTP 429', 429)), GUEST_RATE_LIMIT_MESSAGE);
+  } finally {
+    setGuestMode(false);
+  }
+  assert.equal(errorMessage(new ApiError('HTTP 503', 503)), 'HTTP 503');
+});
+
+test('transport surfaces the proxy JSON error code with the HTTP status', async () => {
+  const mockFetch: typeof fetch = async () =>
+    new Response(JSON.stringify({ error: 'guest_unavailable' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json' },
+    });
+  const transport = new GrpcWebTransport({ host: GUEST_API_BASE, fetchImpl: mockFetch });
+  await assert.rejects(transport.unary('GetLatestThreads', new Uint8Array(0)), (err: unknown) => {
+    assert.ok(err instanceof ApiError);
+    assert.equal(err.code, 503);
+    assert.equal(err.message, 'guest_unavailable');
+    return true;
+  });
+});

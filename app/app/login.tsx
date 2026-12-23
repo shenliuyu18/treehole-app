@@ -24,6 +24,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const toast = useToast();
   const signIn = useSession((s) => s.signIn);
+  const enterGuest = useSession((s) => s.enterGuest);
   const codeInputRef = useRef<TextInput>(null);
 
   const [account, setAccount] = useState('');
@@ -203,6 +204,17 @@ export default function LoginScreen() {
           <Text style={[styles.jaccountText, { color: colors.text }]}>使用 jAccount 登录</Text>
         </Pressable>
 
+        <Pressable
+          onPress={() => {
+            enterGuest();
+            router.replace('/');
+          }}
+          style={({ pressed }) => [styles.guestBtn, { opacity: pressed ? 0.7 : 1 }]}
+          hitSlop={8}
+        >
+          <Text style={[styles.guestText, { color: colors.textMuted }]}>先看看（游客预览）</Text>
+        </Pressable>
+
         <Text style={[styles.agree, { color: colors.textMuted }]}>登录即表示同意亦可赛艇的社区规范。</Text>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -241,5 +253,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   jaccountText: { fontSize: 15, fontWeight: '600' },
+  guestBtn: { alignSelf: 'center', marginTop: 28, paddingVertical: 6, paddingHorizontal: 12 },
+  guestText: { fontSize: 14, fontWeight: '600' },
   agree: { fontSize: 11, textAlign: 'center', marginTop: 24, lineHeight: 16 },
 });
