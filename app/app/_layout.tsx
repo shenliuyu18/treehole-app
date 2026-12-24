@@ -72,16 +72,25 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ flex: 1 }}>
       {guest ? <GuestBanner /> : null}
-      {/* Banner consumes the top inset; headers below must not add it again. */}
-      <SafeAreaInsetsContext.Provider value={guest ? { ...insets, top: 0 } : insets}>
-        <View style={{ flex: 1 }}>{children}</View>
+      <SafeAreaInsetsContext.Provider value={insets}>
+        {/*
+          The banner already consumes the top inset, but the native stack
+          header reserves status-bar height again (no headerStatusBarHeight
+          equivalent on native-stack), doubling the gap on secondary screens
+          like thread detail. Shift the stack up by the inset so the header
+          title row lands right below the banner; the banner stays on top
+          (zIndex/elevation) covering the header's blank inset area. JS
+          headers (tabs) add the inset themselves, which exactly compensates
+          the shift there.
+        */}
+        <View style={{ flex: 1, marginTop: guest ? -insets.top : 0 }}>{children}</View>
       </SafeAreaInsetsContext.Provider>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  guestBanner: { paddingBottom: 8, paddingHorizontal: 16, alignItems: 'center' },
+  guestBanner: { paddingBottom: 8, paddingHorizontal: 16, alignItems: 'center', zIndex: 1, elevation: 1 },
   guestBannerText: { fontSize: 13, fontWeight: '600' },
 });
 

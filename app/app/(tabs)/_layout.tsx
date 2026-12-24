@@ -35,7 +35,6 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text },
         headerTintColor: colors.text,
         sceneStyle: { backgroundColor: colors.bg },
-        headerStatusBarHeight: guest ? 0 : undefined,
       }}
     >
       <Tabs.Screen
