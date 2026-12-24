@@ -14,22 +14,58 @@ export const GUEST_API_BASES: string[] = process.env.EXPO_PUBLIC_GUEST_API_BASE
 
 let guestBaseIndex = 0;
 
-export function guestFailoverFetch(bases: string[] = GUEST_API_BASES): typeof fetch {
+export function resetGuestBaseIndex(): void {
+  guestBaseIndex = 0;
+}
+
+// Per-line timeouts: the first line gets a short budget so a hung
+// connection (the common failure mode reaching Cloudflare from mainland
+// networks — no error, just silence) fails over quickly instead of eating
+// the transport's whole 15s budget and starving the remaining lines.
+export const GUEST_LINE_TIMEOUTS_MS = [4000, 8000];
+
+export function guestFailoverFetch(
+  bases: string[] = GUEST_API_BASES,
+  timeoutsMs: number[] = GUEST_LINE_TIMEOUTS_MS,
+): typeof fetch {
   return async (input, init) => {
     const url = String(input);
+    const outerSignal = init?.signal ?? undefined;
     let lastError: unknown;
     for (let attempt = 0; attempt < bases.length; attempt++) {
+      if (outerSignal?.aborted) throw outerSignal.reason ?? new Error('Aborted');
       const index = (guestBaseIndex + attempt) % bases.length;
       const target = url.replace(/^https?:\/\/[^/]+/, bases[index]);
+      const controller = new AbortController();
+      let timedOut = false;
+      const budget = timeoutsMs[Math.min(attempt, timeoutsMs.length - 1)] ?? 8000;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, budget);
+      const onOuterAbort = () => controller.abort();
+      outerSignal?.addEventListener('abort', onOuterAbort);
       try {
-        const res = await fetch(target, init);
+        const res = await fetch(target, { ...init, signal: controller.signal });
         guestBaseIndex = index;
         return res;
       } catch (err) {
+        // Caller-initiated abort (unmount / transport deadline) is final.
+        if (outerSignal?.aborted) throw err;
+        // A per-line timeout is a network-level failure: try the next line.
+        if (timedOut) {
+          const timeoutError = new Error('请求超时');
+          timeoutError.name = 'TimeoutError';
+          lastError = timeoutError;
+          continue;
+        }
         // Only network-level failures (DNS/connect/TLS) fail over; HTTP and
         // gRPC errors are real answers from a reachable proxy.
         if ((err as { name?: string })?.name === 'AbortError') throw err;
         lastError = err;
+      } finally {
+        clearTimeout(timer);
+        outerSignal?.removeEventListener('abort', onOuterAbort);
       }
     }
     throw lastError;

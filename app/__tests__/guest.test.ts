@@ -100,7 +100,8 @@ test('transport surfaces the proxy JSON error code with the HTTP status', async 
 });
 
 test('guest failover fetch switches base on network error only', async () => {
-  const { guestFailoverFetch } = await import('../src/api/client');
+  const { guestFailoverFetch, resetGuestBaseIndex } = await import('../src/api/client');
+  resetGuestBaseIndex();
   const bases = ['https://a.example', 'https://b.example'];
   const seen: string[] = [];
   const realFetch = globalThis.fetch;
@@ -122,6 +123,93 @@ test('guest failover fetch switches base on network error only', async () => {
     const res2 = await guestFailoverFetch(bases)('https://b.example/model.TreeHole/Ping', { method: 'POST' });
     assert.equal(res2.status, 503);
     assert.equal(seen.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('guest failover gives each line its own timeout budget', async () => {
+  const { guestFailoverFetch, resetGuestBaseIndex } = await import('../src/api/client');
+  resetGuestBaseIndex();
+  const bases = ['https://a.example', 'https://b.example'];
+  const seen: string[] = [];
+  const realFetch = globalThis.fetch;
+  try {
+    // First line hangs until aborted (mainland -> Cloudflare silence);
+    // second line must still get its own chance within its own budget.
+    globalThis.fetch = (input: unknown, init?: { signal?: AbortSignal | null }) => {
+      seen.push(String(input));
+      if (String(input).startsWith('https://a.example')) {
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            const err = new Error('Aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        });
+      }
+      return Promise.resolve(new Response('ok', { status: 200 }));
+    };
+    const started = Date.now();
+    const res = await guestFailoverFetch(bases, [30, 1000])('https://a.example/model.TreeHole/Ping', {
+      method: 'POST',
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(seen, ['https://a.example/model.TreeHole/Ping', 'https://b.example/model.TreeHole/Ping']);
+    assert.ok(Date.now() - started < 1000, 'failover must not wait for a shared budget');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('guest failover does not fail over on caller abort', async () => {
+  const { guestFailoverFetch, resetGuestBaseIndex } = await import('../src/api/client');
+  resetGuestBaseIndex();
+  const bases = ['https://a.example', 'https://b.example'];
+  const seen: string[] = [];
+  const realFetch = globalThis.fetch;
+  const caller = new AbortController();
+  try {
+    globalThis.fetch = (input: unknown, init?: { signal?: AbortSignal | null }) => {
+      seen.push(String(input));
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    };
+    const pending = guestFailoverFetch(bases, [5000, 5000])('https://a.example/model.TreeHole/Ping', {
+      method: 'POST',
+      signal: caller.signal,
+    });
+    setTimeout(() => caller.abort(), 20);
+    await assert.rejects(pending, (err: unknown) => (err as { name?: string })?.name === 'AbortError');
+    assert.equal(seen.length, 1, 'caller abort must not try the next line');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('guest failover surfaces timeout when every line hangs', async () => {
+  const { guestFailoverFetch, resetGuestBaseIndex } = await import('../src/api/client');
+  resetGuestBaseIndex();
+  const bases = ['https://a.example', 'https://b.example'];
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (_input: unknown, init?: { signal?: AbortSignal | null }) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    await assert.rejects(
+      guestFailoverFetch(bases, [20, 20])('https://a.example/model.TreeHole/Ping', { method: 'POST' }),
+      (err: unknown) => (err as { name?: string })?.name === 'TimeoutError',
+    );
   } finally {
     globalThis.fetch = realFetch;
   }
