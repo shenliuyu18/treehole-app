@@ -7,6 +7,7 @@ import { threadDisplay } from '../rules/fold';
 import type { DisplayPrefs } from '../rules/prefs';
 import { useTheme } from '../store/prefs';
 import { fieldTimeToMs, formatShortTime, formatThreadId } from '../utils/format';
+import { highlightSegments } from '../utils/search';
 import { Badge } from './Badge';
 import { Card } from './Card';
 
@@ -15,6 +16,8 @@ interface ThreadCardProps {
   onPress?: () => void;
   prefs?: DisplayPrefs | null;
   showCategory?: boolean;
+  /** Keyword to highlight in title/preview (local search). */
+  highlight?: string;
 }
 
 function Stat({ icon, value, color }: { icon: keyof typeof Ionicons.glyphMap; value?: string; color: string }) {
@@ -26,7 +29,22 @@ function Stat({ icon, value, color }: { icon: keyof typeof Ionicons.glyphMap; va
   );
 }
 
-export function ThreadCard({ thread, onPress, prefs }: ThreadCardProps) {
+function Highlighted({ text, keyword, hitColor }: { text: string; keyword?: string; hitColor: string }) {
+  if (!keyword) return <>{text}</>;
+  return (
+    <>
+      {highlightSegments(text, keyword).map((seg, i) =>
+        seg.hit ? (
+          <Text key={i} style={{ color: hitColor, fontWeight: '700' }}>{seg.text}</Text>
+        ) : (
+          <Text key={i}>{seg.text}</Text>
+        ),
+      )}
+    </>
+  );
+}
+
+export function ThreadCard({ thread, onPress, prefs, highlight }: ThreadCardProps) {
   const { colors } = useTheme();
   const [revealed, setRevealed] = useState(false);
   const display = threadDisplay(thread, prefs);
@@ -75,14 +93,14 @@ export function ThreadCard({ thread, onPress, prefs }: ThreadCardProps) {
 
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
-            {thread.title || formatThreadId(id)}
+            <Highlighted text={thread.title || formatThreadId(id)} keyword={highlight} hitColor={colors.primary} />
           </Text>
           {thread.isTop ? <MaterialCommunityIcons name="pin" size={16} color={colors.textMuted} /> : null}
         </View>
 
         {preview ? (
           <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={2}>
-            {preview}
+            <Highlighted text={preview} keyword={highlight} hitColor={colors.primary} />
           </Text>
         ) : null}
 

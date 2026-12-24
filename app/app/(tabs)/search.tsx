@@ -2,13 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { api, authOpts, errorMessage } from '../../src/api/client';
-import { EmptyState, ErrorState, Loading } from '../../src/components/StateViews';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { api, authOpts } from '../../src/api/client';
+import { EmptyState, Loading } from '../../src/components/StateViews';
 import { ThreadCard } from '../../src/components/ThreadCard';
 import type { Thread } from '../../src/grpc/types';
-import { useDisplayPrefs, useToken } from '../../src/hooks/queries';
+import { useDisplayPrefs, useGuest, useToken } from '../../src/hooks/queries';
+import { useLocalSearch } from '../../src/hooks/useLocalSearch';
 import { useTheme } from '../../src/store/prefs';
+import { formatShortTime } from '../../src/utils/format';
 import { parseThreadJump, type ThreadJump } from '../../src/utils/search';
 
 const PAGE_SIZE = 20;
@@ -17,14 +19,20 @@ export default function SearchScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const token = useToken();
+  const guest = useGuest();
   const prefs = useDisplayPrefs();
   const [input, setInput] = useState('');
   const [keyword, setKeyword] = useState('');
   const [jump, setJump] = useState<ThreadJump | null>(null);
+  const [runId, setRunId] = useState(0);
 
+  // Official SearchThreads first (logged-in only): if the backend ever
+  // recovers, keyword search uses it automatically. On error we fall back
+  // to the local scan below. Guests go straight to local scan.
   const query = useInfiniteQuery({
-    queryKey: ['search', keyword],
+    queryKey: ['search', keyword, runId],
     enabled: !!token && !!keyword,
+    retry: false,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
       const offset = Number(pageParam);
@@ -35,18 +43,11 @@ export default function SearchScreen() {
     getNextPageParam: (lastPage) => lastPage.next,
   });
 
-  const jumpQuery = useQuery({
-    queryKey: ['search-jump', jump?.threadId ?? ''],
-    enabled: !!token && !!jump,
-    retry: false,
-    staleTime: 0,
-    queryFn: async ({ signal }) => {
-      if (!jump) throw new Error('missing thread id');
-      return api.getThread(jump.threadId, { ...authOpts(token, signal), shouldStatistic: false });
-    },
-  });
+  const officialFailed = !!token && !!keyword && query.isError;
+  const localActive = !!keyword && (guest || officialFailed);
+  const local = useLocalSearch(keyword, localActive);
 
-  const threads = useMemo(() => {
+  const officialThreads = useMemo(() => {
     const seen = new Set<string>();
     const out: Thread[] = [];
     for (const page of query.data?.pages ?? []) {
@@ -60,6 +61,17 @@ export default function SearchScreen() {
     return out;
   }, [query.data]);
 
+  const jumpQuery = useQuery({
+    queryKey: ['search-jump', jump?.threadId ?? ''],
+    enabled: (!!token || guest) && !!jump,
+    retry: false,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      if (!jump) throw new Error('missing thread id');
+      return api.getThread(jump.threadId, { ...authOpts(token, signal), shouldStatistic: false });
+    },
+  });
+
   const submit = () => {
     const next = input.trim();
     if (!next) return;
@@ -70,8 +82,8 @@ export default function SearchScreen() {
       return;
     }
     setJump(null);
-    if (next === keyword) query.refetch();
-    else setKeyword(next);
+    setKeyword(next);
+    setRunId((n) => n + 1);
   };
 
   const clear = () => {
@@ -79,6 +91,21 @@ export default function SearchScreen() {
     setKeyword('');
     setJump(null);
   };
+
+  const localHeader = (
+    <View style={styles.scanBar}>
+      {local.status === 'scanning' ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+      <Text style={[styles.scanText, { color: colors.textMuted }]}>
+        {local.status === 'scanning'
+          ? `本地搜索中…已扫描 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}`
+          : local.status === 'limit'
+            ? `已扫描最近 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}，更早的帖子不在搜索范围内`
+            : local.status === 'error'
+              ? `本地搜索中断：${local.error ?? ''}（已扫描 ${local.scanned} 条）`
+              : `已扫描 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}`}
+      </Text>
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -89,7 +116,7 @@ export default function SearchScreen() {
             style={[styles.searchInput, { color: colors.text }]}
             value={input}
             onChangeText={setInput}
-            placeholder="搜索帖子"
+            placeholder="关键词 / #编号 / 帖子链接"
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             onSubmitEditing={submit}
@@ -122,13 +149,30 @@ export default function SearchScreen() {
         )
       ) : !keyword ? (
         <EmptyState title="输入关键词搜索帖子" />
+      ) : localActive ? (
+        <FlatList
+          data={local.matches}
+          keyExtractor={(item, index) => item.model?.id ?? `s-${index}`}
+          renderItem={({ item }) => (
+            <ThreadCard
+              thread={item}
+              prefs={prefs}
+              highlight={keyword}
+              onPress={() => router.push(`/thread/${item.model?.id}`)}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={localHeader}
+          ListEmptyComponent={
+            local.status === 'scanning' ? null : <EmptyState title="扫描范围内没有找到相关帖子" />
+          }
+        />
       ) : query.isPending ? (
         <Loading label="搜索中…" />
-      ) : query.isError ? (
-        <ErrorState message={errorMessage(query.error)} onRetry={() => query.refetch()} />
       ) : (
         <FlatList
-          data={threads}
+          data={officialThreads}
           keyExtractor={(item, index) => item.model?.id ?? `s-${index}`}
           renderItem={({ item }) => (
             <ThreadCard thread={item} prefs={prefs} onPress={() => router.push(`/thread/${item.model?.id}`)} />
@@ -143,7 +187,7 @@ export default function SearchScreen() {
           ListFooterComponent={
             query.isFetchingNextPage ? (
               <Loading />
-            ) : !query.hasNextPage && threads.length > 0 ? (
+            ) : !query.hasNextPage && officialThreads.length > 0 ? (
               <View style={styles.footer}>
                 <Text style={[styles.footerText, { color: colors.textMuted }]}>没有更多了</Text>
               </View>
@@ -170,4 +214,6 @@ const styles = StyleSheet.create({
   jumpWrap: { padding: 12 },
   footer: { paddingVertical: 20, alignItems: 'center' },
   footerText: { fontSize: 12 },
+  scanBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10 },
+  scanText: { flex: 1, fontSize: 12, lineHeight: 17 },
 });

@@ -37,3 +37,31 @@ test('already-checked-in gRPC codes are recognised', () => {
   assert.equal(isAlreadyCheckedInError(new ApiError('invalid token', 16)), false);
   assert.equal(isAlreadyCheckedInError(new Error('今天已经签过到了')), false);
 });
+
+import { highlightSegments, threadMatchesKeyword, LOCAL_SEARCH } from '../src/utils/search';
+
+test('threadMatchesKeyword matches title/preview/content case-insensitively', () => {
+  assert.equal(threadMatchesKeyword({ title: '约饭吗' }, '约'), true);
+  assert.equal(threadMatchesKeyword({ preview: 'Hello World' }, 'hello'), true);
+  assert.equal(threadMatchesKeyword({ content: '正文内容' }, '正文'), true);
+  assert.equal(threadMatchesKeyword({ title: '食堂' }, '约'), false);
+  assert.equal(threadMatchesKeyword({ title: '食堂' }, '  '), false);
+  assert.equal(threadMatchesKeyword({}, '约'), false);
+});
+
+test('highlightSegments flags keyword hits', () => {
+  assert.deepEqual(highlightSegments('约饭约球', '约'), [
+    { text: '约', hit: true },
+    { text: '饭', hit: false },
+    { text: '约', hit: true },
+    { text: '球', hit: false },
+  ]);
+  assert.deepEqual(highlightSegments('Hello', 'hello'), [{ text: 'Hello', hit: true }]);
+  assert.deepEqual(highlightSegments('食堂', '约'), [{ text: '食堂', hit: false }]);
+  assert.deepEqual(highlightSegments('食堂', ''), [{ text: '食堂', hit: false }]);
+});
+
+test('local search budgets stay within guest rate limit', () => {
+  assert.ok(LOCAL_SEARCH.guestMaxPages < 60);
+  assert.ok(LOCAL_SEARCH.authMaxPages * LOCAL_SEARCH.pageSize <= 1000);
+});
