@@ -9,6 +9,30 @@
     "core:default",
     "opener:default",
     "store:default",
-    "deep-link:default"
+    "deep-link:default",
+    "http:default",
+    {
+      "identifier": "http:allow-fetch",
+      "allow": [
+        {
+          "url": "https://proxy.treehole.qaq.ac.cn/**"
+        },
+        {
+          "url": "https://guest.shenliuyu18.ccwu.cc/**"
+        },
+        {
+          "url": "https://guest.wzrysly.ccwu.cc/**"
+        },
+        {
+          "url": "http://127.0.0.1:8787/**"
+        },
+        {
+          "url": "http://localhost:8787/**"
+        },
+        {
+          "url": "https://api.github.com/**"
+        }
+      ]
+    }
   ]
 }

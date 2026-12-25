@@ -1,91 +1,94 @@
 # 亦可赛艇 · 桌面端（Windows / macOS）
 
-桌面端采用「独立前端 + Tauri 壳」结构：**不依赖、不修改移动端 Expo 工程**。前端是 React + Vite + TypeScript 应用，复用移动端的 gRPC-Web 协议层（`app/src/grpc`），按移动端视觉与功能复刻，再由 Tauri（Rust + 系统 WebView）打包为 Windows / macOS 原生应用。
+桌面端是独立的 Tauri 2 应用，**视觉组件、交互与业务逻辑直接复用并移植自移动端（v1.0.8+）**，布局适配桌面端宽屏多栏场景。不依赖、不修改移动端 Expo 工程。
 
-## 目录
+## 布局与视觉
+
+- **视觉 1:1 复用移动端设计**：直接移植移动端页面与共享组件源码（`ThreadCard`、`PostItem`、`ReplyBar`、`Card`、`Button`、`Chip`、`Badge`、`Segmented`、`Switch`、`Dialog`、`Avatar` 等），使用同一份 `theme/tokens` 配色、圆角与 Ionicons / MaterialCommunityIcons 字体图标（TTF 本地内嵌）。
+- **桌面布局**：
+  - 左侧 216px 导航侧栏：品牌标识、时间线 / 热门 / 搜索 / 通知（未读角标）/ 我的、底部「版块目录 / 偏好设置」，游客模式下隐藏账户专属入口并露出「登录完整账号」按钮。
+  - 列表 + 详情双栏联动（360px 列表栏 + 自适应详情栏）：时间线、热门、搜索、通知以及分类/标签/我的列表点击帖子在右栏即时打开，左右列表独立滚动，右栏详情标题栏可一键关闭；支持楼层跳转、阅读位置记忆恢复、回帖栏固定底部。
+  - 个人中心、偏好设置、RSA 工具、身份列表、版块目录、发帖等页面在宽屏主区自适应居中展示。
+  - 登录页桌面居中卡片布局。
+
+## 功能（对齐移动端）
+
+- 登录：交大邮箱验证码（含 60s 重发倒计时）、jAccount OAuth（系统浏览器授权 + `treehole-auth://` 深链回调；使用 Android 登录来源以匹配后端移动端回调 URI 的令牌交换；Windows/Linux 运行时注册协议并单实例转发）、游客预览模式（双线路只读代理自动故障切换，游客不可见写操作入口）。
+- 时间线 / 热门：分区胶囊筛选、正确游标/offset 分页与无限滚动、已读置灰、点踩折叠、屏蔽词、隐藏/折叠占位「仍要查看」、自定义时间线排除分区/标签。
+- 搜索：官方关键词搜索失败时自动本地扫描兜底（分批展示、滑到底继续、关键词高亮；游客可用）；`#编号`、纯数字或帖子链接直达并定位楼层。
+- 帖子详情：Markdown 渲染（链接外部浏览器打开）、只看楼主、最早/最新/热门排序、楼层跳转与高亮、引用楼层跳转、阅读位置记忆（锚点楼层恢复 + 提示胶囊 + 「从头看」）、加载更早楼层（向上分页保持视口位置）。
+- 互动：主题/楼层点赞、点踩互斥切换（先取消后切换）、感谢（小鱼干确认）、收藏、订阅设置弹窗、发帖/回帖自动订阅（可在设置关闭）、举报、删除、复制链接。
+- 通知：三类通知（主题被回复/回帖被回复/系统消息）分类型分页合并、来源解析与楼层跳转、单条已读、全部已读确认、侧栏未读角标与每分钟轮询。
+- 我的：资料卡与 4 项统计（主题/回帖/获赞/获踩）、每日签到（本地按日期去重 + 服务端已签到容错）、身份管理（领取额度查询、切换活跃、删除确认）、我发的帖/我的收藏/我参与的/我的回复。
+- 发帖：身份、分区、最多 3 个标签选择，草稿自动保存（localStorage），发布成功自动跳转新主题。
+- 偏好设置：主题（浅色/深色/跟随系统）、已读置灰、折叠规则、自动订阅开关、屏蔽词增删、排除分区/标签勾选保存；游客模式仅可调整显示模式。
+- RSA 工具：本地密钥列表持久化、生成 1024/2048 位密钥、导入公钥/私钥、复制/删除、PKCS#1 v1.5 加解密、帖子正文密文/公钥自动识别并带入工具。
+
+## 目录与架构
 
 ```
 desktop/
-  package.json                 Tauri CLI 与桌面端常用依赖
-  web/                         独立桌面前端（React + Vite + TS）
-    src/grpc/                  复用自 app/src/grpc（transport / proto / types / client）
-    src/api/                   客户端实例与鉴权、错误处理
-    src/lib/                   规则、偏好、RSA、深链通知解析、主题、格式化、图标
-    src/components/            Markdown、帖子列表项、楼层项、Toast、确认框
-    src/pages/                 Login / Timeline / ThreadDetail / Search / Notifications /
-                               Profile / Boards / Compose / SettingsModal / RsaTool
-    src/App.tsx                三栏布局、导航、未读角标与主题应用
-    src/styles.css             深蓝黑 + 紫色主调主题（含浅色主题）
-  src-tauri/                   Tauri 2 壳（Cargo / tauri.conf / lib.rs / icons）
+  web/
+    src/
+      m/                   原样/微适配移植的移动端代码（app/ 页面 + src/ 组件、hooks、store、grpc、rsa、utils）
+      shims/               React Native / Expo / expo-router 的 Web 兼容层
+        react-native.tsx     View/Text/Pressable/FlatList/Modal/TextInput/Switch/Animated/Alert 等 DOM 实现
+        style.ts             RN 样式转 CSS（含 paddingVertical 等简写展开、flex 展开、borderStyle 默认 solid）
+        expo-router.tsx      桌面路由（push/replace/back/switchTab/closeThreads）与 Stack/Tabs 包装
+        DesktopShell.tsx     桌面多栏壳（侧栏 + 列表/详情双栏 + 全页主区）
+        http-fetch.ts        Tauri 内走 Rust HTTP（tauri-plugin-http），避开 WebView CORS 限制
+        expo-web-browser.ts  jAccount 授权：系统浏览器打开 + 监听深链回调 code
+      main.tsx             入口：注册路由组件表并挂载壳层
+    public/fonts/          Ionicons.ttf / MaterialCommunityIcons.ttf
+  src-tauri/               Tauri 2 壳（single-instance + deep-link + http + opener + store）
 ```
 
-## 已实现
+网络请求在 Tauri 运行环境中通过 `tauri-plugin-http`（Rust reqwest）发出，因此不依赖后端代理发送 CORS 预检头（游客只读代理不支持 OPTIONS 预检，原生 WebView `fetch` 会被拦截）。浏览器直接运行 `vite` 预览时回退到原生 `fetch`。
 
-- 登录：交大邮箱验证码登录、jAccount OAuth（浏览器授权 + `treehole-auth://` 深链回调；Windows/Linux 运行时注册协议并单实例转发，macOS 走 Info.plist 声明）
-- 时间线 / 热门：分区筛选、无限滚动分页、已读置灰、点踩折叠、屏蔽词、隐藏/折叠占位与「仍要查看」、自定义时间线排除分区/标签
-- 版块：分区与可浏览标签目录，点击筛选时间线
-- 搜索：关键词搜索；输入 `#编号`、纯数字编号或帖子链接直达主题（支持楼层）
-- 帖子详情：Markdown 渲染、只看楼主、回复排序（最早/最新/热门）、楼层跳转与高亮、加载更早/更多楼层、引用回复
-- 互动：主题/楼层点赞、点踩（互斥切换）、感谢（小鱼干）、收藏、订阅设置、举报、删除、复制链接
-- 通知：全部/未读筛选、单条/全部已读、来源解析与跳转、侧栏未读角标
-- 我的：统计（发帖/回复/获赞/获踩/送出）、每日签到、身份管理（领取/切换/删除）、我的发帖/参与/收藏/回复列表、退出登录
-- 发帖：分区、标签与身份选择，草稿自动保存（本地 localStorage）
-- 偏好设置：主题（跟随系统/浅色/深色）、已读置灰、折叠规则、屏蔽词、排除分区/标签
-- RSA 工具：本地持久化密钥列表、生成 1024/2048 位密钥、导入/复制/删除、PKCS#1 v1.5 加解密；正文密文/公钥自动识别并一键带入
-- 桌面布局：左侧图标导航栏（72px）+ 列表列（360px）+ 详情列（自适应），列表加载后自动选中首条
+## 开发与本地联调
 
-## 开发
-
-环境要求：Node.js 22+、Rust 1.92+；Windows 需 WebView2（Win10/11 自带），macOS 需 Xcode Command Line Tools。
+环境要求：Node.js 22+、Rust 1.92+；Windows 需 WebView2，macOS 需 Xcode Command Line Tools。
 
 ```bash
 cd desktop
 npm install
 npm --prefix web install
-npm --prefix web run dev        # 仅前端预览（默认连正式后端）
+npm --prefix web run dev        # 仅前端浏览器预览（默认连正式后端，部分请求受 CORS 限制）
 npx tauri dev                   # 启动桌面壳（自动拉起 Vite 开发服务器）
 ```
 
-构建前端与类型检查：
+类型检查、lint 与前端构建：
 
 ```bash
 cd desktop/web
 npx tsc -b
 npm run lint
-npm run build                   # 产物 desktop/web/dist
+npm run build
 ```
 
-环境变量（构建期注入，Vite）：
-
-- `VITE_API_BASE`：后端地址；缺省用正式 proxy `https://proxy.treehole.qaq.ac.cn`
-- `VITE_DEV_TOKEN`：仅调试用，填任意有效 token 可跳过登录（如本地 mock 的 `mock-token`）
-
-本地 mock 联调：
+本地 mock 联调（token 为 `mock-token`）：
 
 ```bash
-# 终端1：在 app/ 下起 mock（127.0.0.1:8787，token: mock-token）
+# 终端 1：在 app/ 下启动 mock（127.0.0.1:8787，邮箱验证码固定为 123456）
 cd app && npm run mock
-# 终端2：用 mock 地址构建前端，再启动桌面壳
-cd desktop/web
-VITE_API_BASE=http://127.0.0.1:8787 VITE_DEV_TOKEN=mock-token npm run build
-cd ..
-npx tauri build --no-bundle --debug        # 产物 src-tauri/target/debug/app.exe
+
+# 终端 2：以 mock 地址构建前端并编译桌面 debug 壳（产物 src-tauri/target/debug/app.exe）
+cd desktop
+VITE_API_BASE=http://127.0.0.1:8787 npx tauri build --no-bundle --debug
 ```
 
-## 打包
+## 打包与 CI
 
 ```bash
 cd desktop
-npx tauri build --bundles nsis                          # Windows：NSIS 安装包 (*-setup.exe)
-npx tauri build --target universal-apple-darwin --bundles dmg   # macOS：Universal DMG（需在 macOS 上执行）
+npx tauri build --bundles nsis                                   # Windows：NSIS 安装包 (*-setup.exe)
+npx tauri build --target universal-apple-darwin --bundles dmg    # macOS：Universal DMG（需 macOS 或 CI）
 ```
 
-- Windows 产物：`src-tauri/target/release/bundle/nsis/treehole_<version>_x64-setup.exe`
-- macOS 产物：`src-tauri/target/universal-apple-darwin/release/bundle/dmg/treehole_<version>_universal.dmg`
-- CI（`.github/workflows/desktop-release.yml`）在 GitHub 托管 runner 上分别构建 Windows 与 macOS 产物，推送 `v*` 标签时上传到 Release（仅手动发版触发，勿随意移动 tag）。
-- macOS 构建为 ad-hoc 签名（未公证），首次打开需右键「打开」，或执行 `xattr -cr /Applications/亦可赛艇.app`。
+- Windows 安装包与卸载器图标均使用 `src-tauri/icons/icon.ico`。
+- CI（`.github/workflows/desktop-release.yml`）：Windows 在 `windows-latest` 构建 NSIS，macOS 在 `macos-15` 构建 Universal DMG（`APPLE_SIGNING_IDENTITY='-'` ad-hoc 签名）；推送到 `main` 仅上传 Actions Artifacts（不会改动 tag 或 Release），推送 `v*` tag 才会上传到 GitHub Release。
+- macOS DMG 为 ad-hoc 签名（未公证），首次打开请右键「打开」，或执行 `xattr -cr /Applications/treehole.app`。
 
 ## 备注
 
-- Windows / macOS 正式安装包尚未本地打包验证（本机仅验证 debug exe）；macOS 产物需在 macOS 或 CI 上构建。
-- 尚未接入应用内自动更新与系统托盘。
+- 桌面端版本号独立维护（当前 `1.0.0`），不接入移动端 Android APK 的 GitHub Release 更新弹窗，也未接入自动更新与系统托盘。

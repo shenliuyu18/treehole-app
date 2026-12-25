@@ -2,25 +2,78 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "es2023",
-    "lib": ["ES2023", "DOM"],
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
     "module": "esnext",
-    "types": ["vite/client"],
+    "types": [
+      "vite/client",
+      "node"
+    ],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": false,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-
-    /* Linting */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "paths": {
+      "react-native": [
+        "./src/shims/react-native.tsx"
+      ],
+      "expo-router": [
+        "./src/shims/expo-router.tsx"
+      ],
+      "react-native-safe-area-context": [
+        "./src/shims/safe-area.tsx"
+      ],
+      "react-native-gesture-handler": [
+        "./src/shims/gesture-handler.tsx"
+      ],
+      "react-native-markdown-display": [
+        "./src/shims/markdown.tsx"
+      ],
+      "expo-linear-gradient": [
+        "./src/shims/expo-linear-gradient.tsx"
+      ],
+      "expo-clipboard": [
+        "./src/shims/expo-clipboard.ts"
+      ],
+      "expo-crypto": [
+        "./src/shims/expo-crypto.ts"
+      ],
+      "expo-constants": [
+        "./src/shims/expo-constants.ts"
+      ],
+      "expo-status-bar": [
+        "./src/shims/expo-status-bar.tsx"
+      ],
+      "expo-web-browser": [
+        "./src/shims/expo-web-browser.ts"
+      ],
+      "@expo/vector-icons/Ionicons": [
+        "./src/shims/Ionicons.tsx"
+      ],
+      "@expo/vector-icons/MaterialCommunityIcons": [
+        "./src/shims/MaterialCommunityIcons.tsx"
+      ],
+      "@react-native-async-storage/async-storage": [
+        "./src/shims/async-storage.ts"
+      ],
+      "expo-application": [
+        "./src/shims/expo-application.ts"
+      ]
+    },
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "erasableSyntaxOnly": false,
+    "noFallthroughCasesInSwitch": true,
+    "strict": false
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }
