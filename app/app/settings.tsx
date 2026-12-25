@@ -163,6 +163,7 @@ export default function SettingsScreen() {
     // only the local theme preference remains.
     return (
       <Screen>
+        <AboutSection />
         <Text style={[styles.section, { color: colors.textMuted }]}>显示模式</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Segmented
@@ -178,14 +179,14 @@ export default function SettingsScreen() {
         <Text style={[styles.hint, { color: colors.textFaint, marginTop: 16 }]}>
           游客预览模式下仅可调整显示模式，登录后可使用屏蔽词等偏好设置。
         </Text>
-        <AboutSection />
       </Screen>
     );
   }
 
   if (profile.isPending) {
     return (
-      <Screen scroll={false}>
+      <Screen>
+        <AboutSection />
         <Loading label="加载中…" />
       </Screen>
     );
@@ -248,6 +249,10 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      {/* About first: version / check-update must not hide below the long
+          word-list and timeline sections (user could not find it). */}
+      <AboutSection />
+
       <Text style={[styles.section, { color: colors.textMuted }]}>显示模式</Text>
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Segmented
@@ -353,7 +358,6 @@ export default function SettingsScreen() {
       </View>
 
       <Button title="保存设置" onPress={save} loading={saving} style={{ marginTop: 16 }} />
-      <AboutSection />
     </Screen>
   );
 }
