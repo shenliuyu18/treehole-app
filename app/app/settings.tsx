@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { api, authOpts, errorMessage } from '../src/api/client';
 import { Button } from '../src/components/Button';
@@ -8,6 +9,14 @@ import { Screen } from '../src/components/Screen';
 import { Segmented } from '../src/components/Segmented';
 import { Loading } from '../src/components/StateViews';
 import { useToast } from '../src/components/Toast';
+import { checkForUpdateNow, currentAppVersion, UpdateDialog } from '../src/components/UpdatePrompt';
+import {
+  compareVersions,
+  parseUpdateStatus,
+  UPDATE_STATUS_KEY,
+  type LatestRelease,
+  type UpdateCheckStatus,
+} from '../src/utils/update';
 import type { Setting, User } from '../src/grpc/types';
 import { useAllTags, useCategories, useGuest, useProfile, useToken } from '../src/hooks/queries';
 import { isValidWordsRaw, parseIdList, parseWords, serializeIdList, serializeWords } from '../src/rules/prefs';
@@ -42,6 +51,70 @@ function SwitchRow({
         thumbColor="#ffffff"
       />
     </View>
+  );
+}
+
+function formatCheckTime(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Version + last update-check status + manual check (also for guests). */
+function AboutSection() {
+  const { colors } = useTheme();
+  const toast = useToast();
+  const [status, setStatus] = useState<UpdateCheckStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [found, setFound] = useState<LatestRelease | null>(null);
+  const current = currentAppVersion();
+
+  const loadStatus = useCallback(async () => {
+    const raw = await AsyncStorage.getItem(UPDATE_STATUS_KEY).catch(() => null);
+    setStatus(parseUpdateStatus(raw));
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  const checkNow = async () => {
+    setChecking(true);
+    try {
+      const result = await checkForUpdateNow();
+      await loadStatus();
+      if (!result.release) {
+        toast.show(`检测失败：${result.error ?? '网络不可达'}`, 'error');
+      } else if (current && compareVersions(result.release.version, current) > 0) {
+        setFound(result.release);
+      } else {
+        toast.show(`已是最新版本 v${result.release.version}`, 'success');
+      }
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const statusText = !status
+    ? '尚未检测'
+    : status.ok
+      ? `上次检测 ${formatCheckTime(status.checkedAt)} · 最新 v${status.latestVersion ?? '—'}${status.source === 'cdn' ? '（CDN）' : ''}`
+      : `上次检测 ${formatCheckTime(status.checkedAt)} 失败：${status.error ?? '网络不可达'}`;
+
+  return (
+    <>
+      <Text style={[styles.section, { color: colors.textMuted }]}>关于</Text>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, paddingVertical: 0 }]}>
+        <View style={[styles.row, { borderBottomColor: colors.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowLabel, { color: colors.text }]}>当前版本 v{current ?? '—'}</Text>
+            <Text style={[styles.rowHint, { color: colors.textFaint }]}>{statusText}</Text>
+          </View>
+          <Button title="检查更新" size="sm" variant="soft" loading={checking} onPress={checkNow} />
+        </View>
+      </View>
+      {found ? <UpdateDialog release={found} visible onClose={() => setFound(null)} /> : null}
+    </>
   );
 }
 
@@ -105,6 +178,7 @@ export default function SettingsScreen() {
         <Text style={[styles.hint, { color: colors.textFaint, marginTop: 16 }]}>
           游客预览模式下仅可调整显示模式，登录后可使用屏蔽词等偏好设置。
         </Text>
+        <AboutSection />
       </Screen>
     );
   }
@@ -279,6 +353,7 @@ export default function SettingsScreen() {
       </View>
 
       <Button title="保存设置" onPress={save} loading={saving} style={{ marginTop: 16 }} />
+      <AboutSection />
     </Screen>
   );
 }

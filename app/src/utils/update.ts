@@ -15,8 +15,18 @@
 
 export const UPDATE_REPO = 'shenliuyu18/treehole-app';
 export const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
+/**
+ * Fallback source when api.github.com is unreachable (common on mainland
+ * networks, where the direct API connection often times out): jsDelivr
+ * serves repo files from its CDN. The version in main's app.json only
+ * changes in the release commit, so it equals the latest release version;
+ * RELEASE_NOTES.md carries the standard changelog section.
+ */
+export const UPDATE_CDN_APP_JSON_URL = `https://cdn.jsdelivr.net/gh/${UPDATE_REPO}@main/app/app.json`;
+export const UPDATE_CDN_NOTES_URL = `https://cdn.jsdelivr.net/gh/${UPDATE_REPO}@main/.github/RELEASE_NOTES.md`;
 export const UPDATE_CACHE_KEY = 'treehole-update-check';
 export const UPDATE_IGNORED_KEY = 'treehole-update-ignored-version';
+export const UPDATE_STATUS_KEY = 'treehole-update-status';
 /** Re-query GitHub at most once per this window; the cached result is reused. */
 export const UPDATE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -224,6 +234,126 @@ export function decideUpdate(args: {
   if (compareVersions(latest.version, currentVersion) <= 0) return null;
   if (ignoredVersion && compareVersions(latest.version, ignoredVersion) <= 0) return null;
   return latest;
+}
+
+/** Version from main's app.json payload (CDN fallback); null when unusable. */
+export function parseAppJsonVersion(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const expo = (payload as Record<string, unknown>).expo;
+  if (!expo || typeof expo !== 'object') return null;
+  const version = (expo as Record<string, unknown>).version;
+  return normalizeVersion(typeof version === 'string' ? version : null);
+}
+
+/** Build a LatestRelease from the CDN fallback payloads. */
+export function buildCdnRelease(appJson: unknown, notesBody: string): LatestRelease | null {
+  const version = parseAppJsonVersion(appJson);
+  if (!version) return null;
+  return {
+    version,
+    body: notesBody ?? '',
+    htmlUrl: `https://github.com/${UPDATE_REPO}/releases/tag/v${version}`,
+    publishedAt: '',
+  };
+}
+
+export type UpdateSource = 'github-api' | 'cdn';
+
+export interface UpdateFetchResult {
+  release: LatestRelease | null;
+  source: UpdateSource | null;
+  /** Short failure reason when release is null, for the settings status line. */
+  error: string | null;
+}
+
+type FetchLike = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{
+  ok: boolean;
+  status: number;
+  json: () => Promise<unknown>;
+  text: () => Promise<string>;
+}>;
+
+async function fetchWithTimeout(fetchImpl: FetchLike, url: string, timeoutMs: number, headers?: Record<string, string>) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { headers, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof Error) {
+    if (err.name === 'AbortError') return '请求超时';
+    return err.message || err.name;
+  }
+  return String(err);
+}
+
+/**
+ * Fetch the latest release, trying the GitHub API first and the jsDelivr
+ * CDN fallback second. Never throws; failure carries a short reason so the
+ * settings page can show why no prompt appeared.
+ */
+export async function fetchLatestRelease(
+  fetchImpl: FetchLike = fetch as unknown as FetchLike,
+  timeoutMs = 10000,
+): Promise<UpdateFetchResult> {
+  let apiError: string;
+  try {
+    const res = await fetchWithTimeout(fetchImpl, UPDATE_API_URL, timeoutMs, {
+      Accept: 'application/vnd.github+json',
+    });
+    if (res.ok) {
+      const release = parseLatestRelease(await res.json());
+      if (release) return { release, source: 'github-api', error: null };
+      apiError = 'GitHub API 返回无法解析';
+    } else {
+      apiError = `GitHub API HTTP ${res.status}`;
+    }
+  } catch (err) {
+    apiError = `GitHub API ${describeError(err)}`;
+  }
+
+  try {
+    const [appRes, notesRes] = await Promise.all([
+      fetchWithTimeout(fetchImpl, UPDATE_CDN_APP_JSON_URL, timeoutMs),
+      fetchWithTimeout(fetchImpl, UPDATE_CDN_NOTES_URL, timeoutMs),
+    ]);
+    if (appRes.ok) {
+      const release = buildCdnRelease(await appRes.json(), notesRes.ok ? await notesRes.text() : '');
+      if (release) return { release, source: 'cdn', error: null };
+    }
+    return { release: null, source: null, error: `${apiError}；CDN 兜底 HTTP ${appRes.status}` };
+  } catch (err) {
+    return { release: null, source: null, error: `${apiError}；CDN 兜底 ${describeError(err)}` };
+  }
+}
+
+export interface UpdateCheckStatus {
+  checkedAt: number;
+  ok: boolean;
+  source: UpdateSource | null;
+  latestVersion: string | null;
+  error: string | null;
+}
+
+export function parseUpdateStatus(raw: string | null | undefined): UpdateCheckStatus | null {
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as Partial<UpdateCheckStatus>;
+    if (typeof p.checkedAt !== 'number' || typeof p.ok !== 'boolean') return null;
+    return {
+      checkedAt: p.checkedAt,
+      ok: p.ok,
+      source: p.source === 'github-api' || p.source === 'cdn' ? p.source : null,
+      latestVersion: typeof p.latestVersion === 'string' ? p.latestVersion : null,
+      error: typeof p.error === 'string' ? p.error : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** "2026-12-25T04:13:46Z" -> "2026-12-25" in local time; '' when invalid. */

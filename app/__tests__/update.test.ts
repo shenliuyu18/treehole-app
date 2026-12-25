@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCdnRelease,
   compareVersions,
   decideUpdate,
+  fetchLatestRelease,
   formatReleaseDate,
   isCacheFresh,
   normalizeVersion,
+  parseAppJsonVersion,
   parseChangelog,
   parseLatestRelease,
   parseUpdateCache,
+  parseUpdateStatus,
+  UPDATE_API_URL,
+  UPDATE_CDN_APP_JSON_URL,
+  UPDATE_CDN_NOTES_URL,
   UPDATE_CHECK_TTL_MS,
   type LatestRelease,
 } from '../src/utils/update';
@@ -129,4 +136,67 @@ test('formatReleaseDate renders local date and tolerates junk', () => {
   assert.match(formatReleaseDate('2026-12-25T04:13:46Z'), /^2026-12-2[56]$/);
   assert.equal(formatReleaseDate(''), '');
   assert.equal(formatReleaseDate('not-a-date'), '');
+});
+
+test('CDN fallback payloads build a release', () => {
+  assert.equal(parseAppJsonVersion({ expo: { version: '1.0.8' } }), '1.0.8');
+  assert.equal(parseAppJsonVersion({ expo: {} }), null);
+  assert.equal(parseAppJsonVersion(null), null);
+  const release = buildCdnRelease({ expo: { version: '1.0.8' } }, STANDARD_BODY);
+  assert.equal(release?.version, '1.0.8');
+  assert.match(release?.htmlUrl ?? '', /releases\/tag\/v1\.0\.8$/);
+  assert.equal(buildCdnRelease({}, ''), null);
+});
+
+function fakeRes(ok: boolean, status: number, jsonBody: unknown, textBody = '') {
+  return { ok, status, json: async () => jsonBody, text: async () => textBody };
+}
+
+test('fetchLatestRelease uses GitHub API when reachable', async () => {
+  const fetchImpl = async (url: string) => {
+    assert.equal(url, UPDATE_API_URL);
+    return fakeRes(true, 200, { tag_name: 'v1.0.8', body: STANDARD_BODY, html_url: 'https://x', published_at: '' });
+  };
+  const result = await fetchLatestRelease(fetchImpl as never);
+  assert.equal(result.source, 'github-api');
+  assert.equal(result.release?.version, '1.0.8');
+  assert.equal(result.error, null);
+});
+
+test('fetchLatestRelease falls back to CDN when the API times out', async () => {
+  const fetchImpl = async (url: string) => {
+    if (url === UPDATE_API_URL) {
+      const err = new Error('aborted');
+      err.name = 'AbortError';
+      throw err;
+    }
+    if (url === UPDATE_CDN_APP_JSON_URL) return fakeRes(true, 200, { expo: { version: '1.0.8' } });
+    if (url === UPDATE_CDN_NOTES_URL) return fakeRes(true, 200, null, STANDARD_BODY);
+    throw new Error(`unexpected ${url}`);
+  };
+  const result = await fetchLatestRelease(fetchImpl as never);
+  assert.equal(result.source, 'cdn');
+  assert.equal(result.release?.version, '1.0.8');
+  assert.deepEqual(parseChangelog(result.release?.body, '1.0.8'), [
+    '「我的」页二级标题修复',
+    '通知未读角标，不再漏回复通知',
+    '发帖/回帖自动订阅（设置可关）',
+  ]);
+});
+
+test('fetchLatestRelease reports both failures instead of staying silent', async () => {
+  const fetchImpl = async () => {
+    throw new Error('Network request failed');
+  };
+  const result = await fetchLatestRelease(fetchImpl as never);
+  assert.equal(result.release, null);
+  assert.match(result.error ?? '', /GitHub API/);
+  assert.match(result.error ?? '', /CDN/);
+});
+
+test('update status round-trips and tolerates junk', () => {
+  const status = { checkedAt: 123, ok: false, source: null, latestVersion: null, error: '请求超时' };
+  assert.deepEqual(parseUpdateStatus(JSON.stringify(status)), status);
+  assert.equal(parseUpdateStatus('not json'), null);
+  assert.equal(parseUpdateStatus(null), null);
 });
