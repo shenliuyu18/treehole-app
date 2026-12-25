@@ -79,6 +79,10 @@ export default function ThreadScreen() {
   const [sort, setSort] = useState<number>(Sort.ASC);
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [targetFloor, setTargetFloor] = useState(initialFloor);
+  // Scroll anchor and highlight are separate: resuming a reading position
+  // scrolls to the anchor without drawing a highlight box around it, while
+  // an explicit jump (quote/notification/floor input) also highlights.
+  const [scrollFloor, setScrollFloor] = useState(initialFloor);
   const [highlightFloor, setHighlightFloor] = useState(initialFloor);
   const [jumpInput, setJumpInput] = useState('');
   const [replyTo, setReplyTo] = useState<Post | null>(null);
@@ -118,7 +122,7 @@ export default function ThreadScreen() {
           if (floor) {
             setResumedFloor(floor);
             setTargetFloor(floor);
-            setHighlightFloor(floor);
+            setScrollFloor(floor);
             setPill({ kind: 'resume', floor });
           }
         }
@@ -217,18 +221,18 @@ export default function ThreadScreen() {
   );
 
   useEffect(() => {
-    if (!highlightFloor) return;
-    const index = posts.findIndex((p) => p.floor === highlightFloor);
+    if (!scrollFloor) return;
+    const index = posts.findIndex((p) => p.floor === scrollFloor);
     if (index < 0) return;
-    if (scrolledForFloor.current === highlightFloor) return;
-    scrolledForFloor.current = highlightFloor;
+    if (scrolledForFloor.current === scrollFloor) return;
+    scrolledForFloor.current = scrollFloor;
     // Resume lands instantly (animated only for an explicit floor jump);
     // viewPosition leaves a sliver of the previous floor as context above.
     const timer = setTimeout(() => {
       listRef.current?.scrollToIndex({ index, viewPosition: 0.12, animated: scrollAnimatedRef.current });
     }, 0);
     return () => clearTimeout(timer);
-  }, [posts, highlightFloor]);
+  }, [posts, scrollFloor]);
 
   useEffect(() => {
     if (!highlightFloor) return;
@@ -404,6 +408,7 @@ export default function ThreadScreen() {
     }
     setJumpInput('');
     scrollAnimatedRef.current = true;
+    setScrollFloor(f);
     setHighlightFloor(f);
     scrolledForFloor.current = '';
     setTargetFloor(f);
@@ -413,6 +418,7 @@ export default function ThreadScreen() {
   const backToStart = useCallback(() => {
     setPill(null);
     setResumedFloor('');
+    setScrollFloor('');
     setHighlightFloor('');
     setTargetFloor('');
     scrolledForFloor.current = '';
@@ -428,6 +434,7 @@ export default function ThreadScreen() {
     setSort(value);
     setPill(null);
     setResumedFloor('');
+    setScrollFloor('');
     setHighlightFloor('');
     setTargetFloor('');
     scrolledForFloor.current = '';
@@ -438,6 +445,7 @@ export default function ThreadScreen() {
     setOnlyAuthor((v) => !v);
     setPill(null);
     setResumedFloor('');
+    setScrollFloor('');
     setHighlightFloor('');
     setTargetFloor('');
     scrolledForFloor.current = '';
