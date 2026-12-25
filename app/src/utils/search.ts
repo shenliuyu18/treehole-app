@@ -40,15 +40,50 @@ export function parseThreadJump(input: string): ThreadJump | null {
 
 /** Local keyword-search fallback (official SearchThreads is unavailable). */
 export const LOCAL_SEARCH = {
-  pageSize: 40,
-  /** Logged-in scan budget: 25 pages x 40 = up to 1000 recent threads. */
-  authMaxPages: 25,
-  /** Guest budget is tighter: proxy rate limit is 60 req/min per IP. */
-  guestMaxPages: 12,
-  authIntervalMs: 250,
+  /**
+   * Backend caps GetLatestThreads at 10 threads per page no matter what
+   * size is requested (verified live: size=40 and size=20 both return 10,
+   * size=5 returns 5). Requesting more made the first page look like a
+   * short final page, so the scan stopped after 10 threads.
+   */
+  pageSize: 10,
+  /** Logged-in scan budget: 100 pages x 10 = up to 1000 recent threads. */
+  authMaxPages: 100,
+  /** Guest budget: 48 pages x 10 = 480 threads; proxy limit is 60 req/min. */
+  guestMaxPages: 48,
+  authIntervalMs: 100,
   guestIntervalMs: 400,
   maxMatches: 100,
 } as const;
+
+export interface ScanPageThread {
+  isTop?: boolean;
+  lastReplyAt?: string;
+}
+
+/**
+ * Coverage stats for one scanned page. The first page prepends pinned
+ * (isTop) threads whose lastReplyAt can be years old; they are not part of
+ * the chronological scan, so they must not count toward scanned/oldest or
+ * the coverage label shows e.g. "至 2021-12-04" after one page.
+ */
+export function scanPageCoverage(
+  threads: ScanPageThread[],
+  toMs: (value?: string | null) => number,
+): { cursor: string; oldestMs: number | null; countable: number } {
+  let oldestMs: number | null = null;
+  let countable = 0;
+  let cursor = '0';
+  for (const t of threads) {
+    if (t.isTop) continue;
+    countable++;
+    const ms = toMs(t.lastReplyAt);
+    if (ms && (oldestMs === null || ms < oldestMs)) oldestMs = ms;
+    if (t.lastReplyAt) cursor = t.lastReplyAt;
+  }
+  if (cursor === '0') cursor = threads[threads.length - 1]?.lastReplyAt ?? '0';
+  return { cursor, oldestMs, countable };
+}
 
 export interface SearchableThread {
   title?: string;

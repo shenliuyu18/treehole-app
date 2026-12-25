@@ -5,7 +5,9 @@ import { useGuest, useModeKey, useToken } from './queries';
 
 export type ThreadFeedKind = 'latest' | 'hottest' | 'user' | 'participate' | 'favorites';
 
-export const FEED_PAGE_SIZE = 20;
+// Backend caps thread lists at 10 per page regardless of requested size;
+// asking for more made short-page checks (hottest feed) stop after page 1.
+export const FEED_PAGE_SIZE = 10;
 
 export interface ThreadFeedOptions {
   categoryId?: string;

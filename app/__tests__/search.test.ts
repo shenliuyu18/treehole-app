@@ -38,7 +38,8 @@ test('already-checked-in gRPC codes are recognised', () => {
   assert.equal(isAlreadyCheckedInError(new Error('今天已经签过到了')), false);
 });
 
-import { highlightSegments, threadMatchesKeyword, LOCAL_SEARCH } from '../src/utils/search';
+import { highlightSegments, threadMatchesKeyword, scanPageCoverage, LOCAL_SEARCH } from '../src/utils/search';
+import { fieldTimeToMs } from '../src/utils/format';
 
 test('threadMatchesKeyword matches title/preview/content case-insensitively', () => {
   assert.equal(threadMatchesKeyword({ title: '约饭吗' }, '约'), true);
@@ -64,4 +65,31 @@ test('highlightSegments flags keyword hits', () => {
 test('local search budgets stay within guest rate limit', () => {
   assert.ok(LOCAL_SEARCH.guestMaxPages < 60);
   assert.ok(LOCAL_SEARCH.authMaxPages * LOCAL_SEARCH.pageSize <= 1000);
+  // Backend caps GetLatestThreads at 10/page; requesting more makes the
+  // first page look like a short final page and stops the scan at 10.
+  assert.equal(LOCAL_SEARCH.pageSize, 10);
+  assert.equal(LOCAL_SEARCH.authMaxPages * LOCAL_SEARCH.pageSize, 1000);
+});
+
+test('scanPageCoverage ignores pinned threads for coverage and cursor', () => {
+  // Shape of a real first page: 2 pinned (2021 / 2026-02) + recent threads.
+  const page = [
+    { isTop: true, lastReplyAt: '1772104692806880413' },
+    { isTop: true, lastReplyAt: '1638610645120360188' },
+    { lastReplyAt: '1798159957948030957' },
+    { lastReplyAt: '1798125277132366259' },
+  ];
+  const cov = scanPageCoverage(page, fieldTimeToMs);
+  assert.equal(cov.countable, 2);
+  assert.equal(cov.cursor, '1798125277132366259');
+  assert.equal(new Date(cov.oldestMs!).getFullYear(), 2026);
+  assert.ok(cov.oldestMs! > fieldTimeToMs('1638610645120360188'));
+});
+
+test('scanPageCoverage handles empty and all-pinned pages', () => {
+  assert.deepEqual(scanPageCoverage([], fieldTimeToMs), { cursor: '0', oldestMs: null, countable: 0 });
+  const cov = scanPageCoverage([{ isTop: true, lastReplyAt: '1638610645120360188' }], fieldTimeToMs);
+  assert.equal(cov.countable, 0);
+  assert.equal(cov.oldestMs, null);
+  assert.equal(cov.cursor, '1638610645120360188');
 });

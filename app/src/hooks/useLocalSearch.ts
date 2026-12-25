@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, authOpts, errorMessage } from '../api/client';
 import { Sort, type Thread } from '../grpc/types';
 import { fieldTimeToMs } from '../utils/format';
-import { LOCAL_SEARCH, threadMatchesKeyword } from '../utils/search';
+import { LOCAL_SEARCH, scanPageCoverage, threadMatchesKeyword } from '../utils/search';
 import { useGuest, useToken } from './queries';
 
 export type LocalSearchStatus = 'idle' | 'scanning' | 'done' | 'limit' | 'error';
@@ -68,12 +68,16 @@ export function useLocalSearch(keyword: string, active: boolean): LocalSearchSta
             if (id && seen.has(id)) continue;
             if (id) seen.add(id);
             fresh++;
-            scanned++;
-            const ms = fieldTimeToMs(t.lastReplyAt);
-            if (ms && (oldestMs === null || ms < oldestMs)) oldestMs = ms;
+            // Pinned threads prepended to page 1 can still match, but they
+            // are outside the chronological scan: don't count them.
+            if (!t.isTop) scanned++;
             if (matches.length < LOCAL_SEARCH.maxMatches && threadMatchesKeyword(t, keyword)) matches.push(t);
           }
-          const lastCursor = threads[threads.length - 1]?.lastReplyAt ?? '0';
+          const coverage = scanPageCoverage(threads, fieldTimeToMs);
+          if (coverage.oldestMs !== null && (oldestMs === null || coverage.oldestMs < oldestMs)) {
+            oldestMs = coverage.oldestMs;
+          }
+          const lastCursor = coverage.cursor;
           const exhausted = threads.length < LOCAL_SEARCH.pageSize || !lastCursor || lastCursor === '0' || lastCursor === cursor || fresh === 0;
           const capped = matches.length >= LOCAL_SEARCH.maxMatches;
           setState({
