@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, authOpts, errorMessage } from '../../src/api/client';
 import { ActionIcon } from '../../src/components/ActionIcon';
@@ -12,6 +12,7 @@ import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ConfirmDialog } from '../../src/components/Dialog';
+import { KeyboardAvoider } from '../../src/components/KeyboardAvoider';
 import { MarkdownView } from '../../src/components/MarkdownView';
 import { PostItem } from '../../src/components/PostItem';
 import { ReplyBar } from '../../src/components/ReplyBar';
@@ -606,11 +607,7 @@ export default function ThreadScreen() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
+    <KeyboardAvoider style={{ flex: 1, backgroundColor: colors.bg }} iosOffset={90}>
       <Stack.Screen options={{ title: headerTitle }} />
       <FlatList
         ref={listRef}
@@ -715,7 +712,7 @@ export default function ThreadScreen() {
         onSave={saveSubscribe}
         onCancel={() => setSubscribeOpen(false)}
       />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

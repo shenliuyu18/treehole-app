@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../store/prefs';
+import { KeyboardAvoider } from './KeyboardAvoider';
 
 interface ScreenProps {
   title?: string;
@@ -32,14 +33,14 @@ export function Screen({ children, scroll = true, padded = true, footer }: Scree
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoider style={{ flex: 1, backgroundColor: colors.bg }} iosOffset={90}>
       {content}
       {footer ? (
         <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.separator }}>
           {footer}
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoider>
   );
 }
 

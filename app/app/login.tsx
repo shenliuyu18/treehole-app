@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorMessage } from '../src/api/client';
 import { normalizeEmailAccount, validateEmailCode } from '../src/auth/email';
@@ -14,6 +14,7 @@ import {
   parseCallbackParams,
 } from '../src/auth/oauth';
 import { Button } from '../src/components/Button';
+import { KeyboardAvoider } from '../src/components/KeyboardAvoider';
 import { useToast } from '../src/components/Toast';
 import { useTheme } from '../src/store/prefs';
 import { useSession } from '../src/store/session';
@@ -127,10 +128,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoider style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
@@ -221,7 +219,7 @@ export default function LoginScreen() {
 
         <Text style={[styles.agree, { color: colors.textMuted }]}>登录即表示同意亦可赛艇的社区规范。</Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

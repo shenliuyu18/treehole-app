@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, authOpts, errorMessage } from '../src/api/client';
 import { Button } from '../src/components/Button';
 import { Chip } from '../src/components/Chip';
+import { KeyboardAvoider } from '../src/components/KeyboardAvoider';
 import { useToast } from '../src/components/Toast';
 import { useAllTags, useCategories, useProfile, useToken } from '../src/hooks/queries';
 import { useTheme } from '../src/store/prefs';
@@ -124,6 +125,7 @@ export default function ComposeScreen() {
   const inputStyle = [styles.input, { backgroundColor: colors.inputBg, borderColor: colors.cardBorder, color: colors.text }];
 
   return (
+    <KeyboardAvoider style={{ flex: 1, backgroundColor: colors.bg }} iosOffset={90}>
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={styles.content}
@@ -198,6 +200,7 @@ export default function ComposeScreen() {
 
       <Button title="发布" variant="gradient" size="lg" onPress={publish} loading={publishing} style={{ marginTop: 20 }} />
     </ScrollView>
+    </KeyboardAvoider>
   );
 }
 

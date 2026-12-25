@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, authOpts } from '../../src/api/client';
+import { KeyboardAvoider } from '../../src/components/KeyboardAvoider';
 import { EmptyState, Loading } from '../../src/components/StateViews';
 import { ThreadCard } from '../../src/components/ThreadCard';
 import type { Thread } from '../../src/grpc/types';
@@ -108,7 +109,7 @@ export default function SearchScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoider style={{ flex: 1, backgroundColor: colors.bg }} androidBottomOffset={56}>
       <View style={[styles.searchBarWrap, { borderBottomColor: colors.separator }]}>
         <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.cardBorder }]}>
           <Ionicons name="search" size={16} color={colors.textMuted} />
@@ -195,7 +196,7 @@ export default function SearchScreen() {
           }
         />
       )}
-    </View>
+    </KeyboardAvoider>
   );
 }
 
