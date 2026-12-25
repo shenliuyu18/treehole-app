@@ -57,7 +57,8 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: '搜索',
-          href: guest ? null : undefined,
+          // Guests search too: keyword local scan + thread-number jump run
+          // over the read-only guest proxy (GetLatestThreads/GetThread).
           tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" size={size} color={color} />,
         }}
       />

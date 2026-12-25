@@ -19,10 +19,12 @@ test('unauthenticated non-guest is sent to login, except on login itself', () =>
 });
 
 test('guest deep links to account-bound routes bounce home', () => {
-  for (const seg of [['compose'], ['identities'], ['my', 'posts'], ['rsa'], ['(tabs)', 'search'], ['(tabs)', 'profile'], ['(tabs)', 'notifications']]) {
+  for (const seg of [['compose'], ['identities'], ['my', 'posts'], ['rsa'], ['(tabs)', 'profile'], ['(tabs)', 'notifications']]) {
     assert.equal(gateAction({ ...base, guest: true, segments: seg }), 'to-home', seg.join('/'));
   }
-  for (const seg of [['thread', '1'], ['category', '2'], ['tag', '3'], ['boards'], ['settings'], ['(tabs)', 'trend']]) {
+  // Search is guest-accessible: local keyword scan + number jump only use
+  // read-only proxy methods (GetLatestThreads/GetThread).
+  for (const seg of [['thread', '1'], ['category', '2'], ['tag', '3'], ['boards'], ['settings'], ['(tabs)', 'trend'], ['(tabs)', 'search']]) {
     assert.equal(gateAction({ ...base, guest: true, segments: seg }), 'none', seg.join('/'));
   }
 });

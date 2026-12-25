@@ -18,14 +18,15 @@ export interface GateState {
   segments: string[];
 }
 
-// Routes a guest may open: public feeds, boards/categories/tags, read-only
-// thread detail, and settings (theme only). Everything account-bound
-// (compose, identities, my/*, rsa, search/notifications/profile tabs) is
-// bounced back to the timeline even via deep link.
+// Routes a guest may open: public feeds, search (keyword local scan and
+// thread-number jump over the read-only guest proxy), boards/categories/
+// tags, read-only thread detail, and settings (theme only). Everything
+// account-bound (compose, identities, my/*, rsa, notifications/profile
+// tabs) is bounced back to the timeline even via deep link.
 export function isGuestAllowedRoute(segments: string[]): boolean {
   const [first, second] = segments;
   if (!first) return true;
-  if (first === '(tabs)') return !second || second === 'index' || second === 'trend';
+  if (first === '(tabs)') return !second || second === 'index' || second === 'trend' || second === 'search';
   return ['thread', 'category', 'tag', 'boards', 'settings', 'login'].includes(first);
 }
 
