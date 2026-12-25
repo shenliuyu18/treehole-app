@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { gateAction } from '../src/auth/gate';
 import { ToastProvider } from '../src/components/Toast';
+import { UpdatePrompt } from '../src/components/UpdatePrompt';
 import { ApiError } from '../src/grpc/transport';
 import { usePrefs, useTheme } from '../src/store/prefs';
 import { useRsaKeys } from '../src/store/rsa';
@@ -141,6 +142,7 @@ export default function RootLayout() {
                 <Stack.Screen name="settings" options={{ title: '偏好设置' }} />
                 <Stack.Screen name="rsa" options={{ title: 'RSA 工具' }} />
               </Stack>
+              <UpdatePrompt />
             </AuthGate>
           </ToastProvider>
         </SafeAreaProvider>

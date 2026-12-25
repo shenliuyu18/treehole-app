@@ -107,6 +107,8 @@ CI 工作流：[`android-release.yml`](.github/workflows/android-release.yml)（
 - Android release 签名通过仓库 Secrets 注入（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`），未配置时回退为 debug 签名
 - iOS 为未签名构建（`CODE_SIGNING_ALLOWED=NO`），产物需侧载工具自签；如后续接入苹果开发者账号，可改为 archive + exportArchive 并注入签名 Secrets
 
+Release 说明格式标准（app 自动检测更新弹窗按此解析更新条目）见 [`docs/release-notes-standard.md`](docs/release-notes-standard.md)，发版前按其中检查清单核对 `.github/RELEASE_NOTES.md` 模板。
+
 本地构建说明见 [`app/README.md`](app/README.md)。
 
 ## 隐私与声明
