@@ -12,6 +12,7 @@ import { ApiError } from '../src/grpc/transport';
 import { usePrefs, useTheme } from '../src/store/prefs';
 import { useRsaKeys } from '../src/store/rsa';
 import { useSession } from '../src/store/session';
+import { myListTitle } from '../src/utils/myList';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -130,7 +131,12 @@ export default function RootLayout() {
                 <Stack.Screen name="tag/[id]" options={{ title: '标签' }} />
                 <Stack.Screen name="compose" options={{ title: '发布主题帖', presentation: 'modal' }} />
                 <Stack.Screen name="identities" options={{ title: '身份列表' }} />
-                <Stack.Screen name="my/[type]" options={{ title: '我的' }} />
+                <Stack.Screen
+                  name="my/[type]"
+                  options={({ route }) => ({
+                    title: myListTitle((route.params as { type?: string } | undefined)?.type),
+                  })}
+                />
                 <Stack.Screen name="boards" options={{ title: '版块目录' }} />
                 <Stack.Screen name="settings" options={{ title: '偏好设置' }} />
                 <Stack.Screen name="rsa" options={{ title: 'RSA 工具' }} />
