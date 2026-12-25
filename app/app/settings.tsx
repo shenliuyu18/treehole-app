@@ -56,6 +56,8 @@ export default function SettingsScreen() {
   const tags = useAllTags(!guest);
   const themePreference = usePrefs((s) => s.preference);
   const setThemePreference = usePrefs((s) => s.setPreference);
+  const autoSubscribe = usePrefs((s) => s.autoSubscribe);
+  const setAutoSubscribe = usePrefs((s) => s.setAutoSubscribe);
 
   const [words, setWords] = useState<string[]>([]);
   const [wordsDirty, setWordsDirty] = useState(false);
@@ -190,6 +192,16 @@ export default function SettingsScreen() {
         <SwitchRow label="置灰已读主题帖" value={inactiveRead} onValueChange={setInactiveRead} />
         <SwitchRow label="折叠点踩过多的主题帖" description="净点踩达到 10 时折叠" value={foldThreads} onValueChange={setFoldThreads} />
         <SwitchRow label="折叠点踩过多的楼层" description="净点踩达到 10 时折叠" value={foldPosts} onValueChange={setFoldPosts} />
+      </View>
+
+      <Text style={[styles.section, { color: colors.textMuted }]}>通知</Text>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, paddingVertical: 0 }]}>
+        <SwitchRow
+          label="发帖/回帖自动订阅"
+          description="发主题自动订阅新跟帖，回帖自动订阅被回复提醒；关闭后需在帖子页手动订阅"
+          value={autoSubscribe}
+          onValueChange={setAutoSubscribe}
+        />
       </View>
 
       <Text style={[styles.section, { color: colors.textMuted }]}>屏蔽词</Text>

@@ -8,7 +8,7 @@ import { Chip } from '../src/components/Chip';
 import { KeyboardAvoider } from '../src/components/KeyboardAvoider';
 import { useToast } from '../src/components/Toast';
 import { useAllTags, useCategories, useProfile, useToken } from '../src/hooks/queries';
-import { useTheme } from '../src/store/prefs';
+import { usePrefs, useTheme } from '../src/store/prefs';
 
 const DRAFT_KEY = 'treehole.draft.thread';
 
@@ -113,6 +113,12 @@ export default function ComposeScreen() {
       await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
       toast.show('发布成功');
       const newId = res.model?.id;
+      // Upstream reply notifications are subscription-gated; subscribe the
+      // new thread to new-post notifications unless the user opted out.
+      // Fire-and-forget: a subscribe failure must not fail the publish.
+      if (newId && usePrefs.getState().autoSubscribe) {
+        api.putSubscribe({ threadId: newId, subscribePost: true }, authOpts(token)).catch(() => {});
+      }
       if (newId) router.replace(`/thread/${newId}`);
       else router.replace('/');
     } catch (err) {

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api, authOpts, errorMessage } from '../../src/api/client';
 import { ConfirmDialog } from '../../src/components/Dialog';
@@ -13,6 +13,16 @@ import { useToken } from '../../src/hooks/queries';
 import { useTheme } from '../../src/store/prefs';
 import { base64ToBytes } from '../../src/utils/bytes';
 import { fieldTimeToMs, formatShortTime } from '../../src/utils/format';
+import {
+  NOTIFICATION_PAGE_SIZE,
+  NOTIFICATION_TYPES,
+  advanceNotificationCursors,
+  hasMoreNotifications,
+  initialNotificationCursors,
+  mergeNotificationItems,
+  type NotificationCursors,
+  type NotificationStreamResult,
+} from '../../src/utils/notifications';
 
 type SourceInfo =
   | { kind: 'thread'; thread: Thread }
@@ -52,41 +62,63 @@ export default function NotificationsScreen() {
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
 
+  // Query each notification type separately and merge: the server may treat
+  // `type` as a filter, and omitting it (proto3 default 0) could silently
+  // drop post-reply and system notifications. Each type paginates on its own
+  // cursor; one stream failing does not take the whole list down.
   const query = useInfiniteQuery({
     queryKey: ['notifications', false],
     enabled: !!token,
-    initialPageParam: '0',
+    initialPageParam: initialNotificationCursors(),
     queryFn: async ({ pageParam, signal }) => {
-      const res = await api.getAllNotifications(
-        { last: pageParam, pageSize: '10', onlyUnread: false },
-        authOpts(token, signal),
+      const cursors = pageParam as NotificationCursors;
+      const settled = await Promise.allSettled(
+        NOTIFICATION_TYPES.map(async (type): Promise<NotificationStreamResult> => {
+          const cursor = cursors[type];
+          if (!cursor || cursor.done) return { type, items: [] };
+          const res = await api.getAllNotifications(
+            { last: cursor.last, pageSize: String(NOTIFICATION_PAGE_SIZE), onlyUnread: false, type },
+            authOpts(token, signal),
+          );
+          return { type, items: res.notifications ?? [] };
+        }),
       );
-      const items = res.notifications ?? [];
-      const nextCursor = items.length > 0 ? items[items.length - 1].lastUpdateAt ?? '0' : '0';
-      return { items, nextCursor };
+      const results: NotificationStreamResult[] = settled.map((outcome, i) =>
+        outcome.status === 'fulfilled' ? outcome.value : { type: NOTIFICATION_TYPES[i], error: true },
+      );
+      const anyItems = results.some((r) => 'items' in r);
+      if (!anyItems) {
+        const firstError = settled.find((o) => o.status === 'rejected');
+        throw firstError?.status === 'rejected' ? firstError.reason : new Error('通知加载失败');
+      }
+      const groups = results.flatMap((r) => ('items' in r ? [r.items] : []));
+      return {
+        items: mergeNotificationItems(groups),
+        cursors: advanceNotificationCursors(cursors, results),
+      };
     },
-    getNextPageParam: (lastPage, allPages) => {
-      if (lastPage.items.length < 10) return undefined;
-      if (!lastPage.nextCursor || lastPage.nextCursor === '0') return undefined;
-      const prev = allPages[allPages.length - 2];
-      if (prev && prev.nextCursor === lastPage.nextCursor) return undefined;
-      return lastPage.nextCursor;
-    },
+    getNextPageParam: (lastPage) => (hasMoreNotifications(lastPage.cursors) ? lastPage.cursors : undefined),
   });
 
-  const items = useMemo(() => {
-    const seen = new Set<string>();
-    const out: Notification[] = [];
-    for (const page of query.data?.pages ?? []) {
-      for (const n of page.items) {
-        const id = n.model?.id;
-        if (id && seen.has(id)) continue;
-        if (id) seen.add(id);
-        out.push(n);
+  const items = useMemo(
+    () => mergeNotificationItems((query.data?.pages ?? []).map((page) => page.items)),
+    [query.data],
+  );
+
+  // Returning to this tab should show fresh notifications and a fresh badge
+  // without waiting for the minute poll.
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      qc.invalidateQueries({ queryKey: ['unread'] });
+      // Skip the list refetch when it was just loaded (first mount, quick
+      // tab hop); refetching an infinite query replays every loaded page.
+      const updatedAt = qc.getQueryState(['notifications', false])?.dataUpdatedAt ?? 0;
+      if (Date.now() - updatedAt > 60_000) {
+        qc.invalidateQueries({ queryKey: ['notifications'] });
       }
-    }
-    return out;
-  }, [query.data]);
+    }, [token, qc]),
+  );
 
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ['notifications'] });

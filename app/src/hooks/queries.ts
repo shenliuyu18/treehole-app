@@ -29,6 +29,26 @@ export function useProfile() {
   });
 }
 
+// Unread notification count for the tab badge. Polls once a minute while
+// the tabs are mounted; focus/foreground invalidation lives in the tabs
+// layout, and mark-read actions invalidate ['unread'] directly.
+export function useUnreadNotificationCount(): number {
+  const token = useToken();
+  const guest = useGuest();
+  const query = useQuery({
+    queryKey: ['unread'],
+    queryFn: async () => {
+      const res = await api.getUnreadNotificationCount(authOpts(token));
+      const count = Number(res.count ?? '0');
+      return Number.isFinite(count) && count > 0 ? count : 0;
+    },
+    enabled: !!token && !guest,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  return query.data ?? 0;
+}
+
 export function useDisplayPrefs(): DisplayPrefs {
   const { data } = useProfile();
   return useMemo(() => prefsFromSetting(data?.setting), [data?.setting]);

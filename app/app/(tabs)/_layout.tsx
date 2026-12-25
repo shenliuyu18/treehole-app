@@ -1,14 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQueryClient } from '@tanstack/react-query';
 import { Tabs, useRouter } from 'expo-router';
-import React from 'react';
-import { Pressable, View } from 'react-native';
-import { useGuest } from '../../src/hooks/queries';
+import React, { useEffect } from 'react';
+import { AppState, Pressable, View } from 'react-native';
+import { useGuest, useUnreadNotificationCount } from '../../src/hooks/queries';
 import { useTheme } from '../../src/store/prefs';
+import { formatUnreadBadge } from '../../src/utils/notifications';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
   const guest = useGuest();
   const router = useRouter();
+  const qc = useQueryClient();
+  const unreadCount = useUnreadNotificationCount();
+
+  // Coming back to the foreground is the moment a stale badge would show;
+  // the minute poll in the hook covers the app staying open.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') qc.invalidateQueries({ queryKey: ['unread'] });
+    });
+    return () => sub.remove();
+  }, [qc]);
 
   // Guests lose the profile tab (the usual boards/settings entry), so expose
   // boards + theme settings from the feed headers instead.
@@ -67,6 +80,8 @@ export default function TabsLayout() {
         options={{
           title: '通知',
           href: guest ? null : undefined,
+          tabBarBadge: guest ? undefined : formatUnreadBadge(unreadCount),
+          tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#ffffff' },
           tabBarIcon: ({ color, size }) => <Ionicons name="notifications-outline" size={size} color={color} />,
         }}
       />

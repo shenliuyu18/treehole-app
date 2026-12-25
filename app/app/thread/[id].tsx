@@ -24,8 +24,9 @@ import { ReportTarget, Sort, type Post, type Thread } from '../../src/grpc/types
 import { useDisplayPrefs, useGuest, useModeKey, useProfile, useToken } from '../../src/hooks/queries';
 import { flattenPostPages, useThreadPosts } from '../../src/hooks/useThreadPosts';
 import { planRateChange, rateStateOf, rateValue, threadDisplay } from '../../src/rules/fold';
-import { useTheme } from '../../src/store/prefs';
+import { usePrefs, useTheme } from '../../src/store/prefs';
 import { formatShortTime, formatThreadId, tsToMs } from '../../src/utils/format';
+import { mergeSubscribeFlags, subscribeFlags } from '../../src/utils/notifications';
 import {
   anchorFloor,
   EMPTY_READ_POSITIONS,
@@ -372,6 +373,26 @@ export default function ThreadScreen() {
     }
   };
 
+  // Upstream reply notifications are subscription-gated, so replying opts
+  // this thread into mention notifications (unless disabled in settings).
+  // The current subscribePost flag is preserved: PutSubscribe omits false
+  // flags and the server may read an omitted flag as off.
+  const ensureMentionSubscription = async () => {
+    if (!token || !usePrefs.getState().autoSubscribe) return;
+    try {
+      const current = subscribeQuery.data ?? (await api.getSubscribe(threadId, authOpts(token)));
+      const flags = subscribeFlags(current);
+      if (flags.subscribeMention) return;
+      const res = await api.putSubscribe(
+        { threadId, ...mergeSubscribeFlags(flags, { subscribeMention: true }) },
+        authOpts(token),
+      );
+      qc.setQueryData(['subscribe', threadId], res);
+    } catch {
+      // best effort: a subscribe failure must not fail the reply
+    }
+  };
+
   const sendReply = async () => {
     const content = replyText.trim();
     if (!content) {
@@ -391,6 +412,7 @@ export default function ThreadScreen() {
       setReplyText('');
       setReplyTo(null);
       toast.show('回帖成功');
+      void ensureMentionSubscription();
       postsQuery.refetch();
       threadQuery.refetch();
     } catch (err) {
