@@ -20,6 +20,12 @@ export function num(value?: string | number | null): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Fish balance is a proto double; show at most 2 decimals, no trailing zeros. */
+export function formatFish(value?: number | null): string {
+  if (value === undefined || value === null || !Number.isFinite(value)) return '0';
+  return String(Math.round(value * 100) / 100);
+}
+
 export function formatCount(value?: string | number | null): string {
   const n = num(value);
   if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}w`;

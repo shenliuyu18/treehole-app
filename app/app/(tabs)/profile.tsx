@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, authOpts, errorMessage, isAlreadyCheckedInError } from '../../src/api/client';
 import { Avatar } from '../../src/components/Avatar';
@@ -14,7 +14,7 @@ import type { User } from '../../src/grpc/types';
 import { useProfile, useToken } from '../../src/hooks/queries';
 import { useTheme } from '../../src/store/prefs';
 import { useSession } from '../../src/store/session';
-import { formatCount } from '../../src/utils/format';
+import { formatCount, formatFish } from '../../src/utils/format';
 
 const ROLE_LABELS: Record<number, string> = { 0: '普通用户', 1: '管理员', 2: '超级管理员' };
 const STATUS_LABELS: Record<number, string> = { 0: '正常', 1: '只读', 2: '已封禁' };
@@ -78,6 +78,17 @@ export default function ProfileScreen() {
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkedToday, setCheckedToday] = useState(false);
 
+  // Balance can change elsewhere (check-in, appreciating posts, other
+  // devices); refresh profile + stats whenever this tab regains focus.
+  useFocusEffect(
+    useCallback(() => {
+      if (token) {
+        qc.invalidateQueries({ queryKey: ['profile'] });
+        qc.invalidateQueries({ queryKey: ['stats'] });
+      }
+    }, [token, qc]),
+  );
+
   const stats = useQuery({
     queryKey: ['stats'],
     queryFn: async () => api.getUserStats(authOpts(token)),
@@ -108,7 +119,8 @@ export default function ProfileScreen() {
           ? { ...old, fish: { ...(old.fish ?? {}), fishCount: res.fishCount } }
           : old,
       );
-      toast.show(`签到成功，当前小鱼干 ${res.fishCount ?? 0}`, 'success');
+      toast.show(`签到成功，当前小鱼干 ${formatFish(res.fishCount)}`, 'success');
+      qc.invalidateQueries({ queryKey: ['profile'] });
     } catch (err) {
       if (isAlreadyCheckedInError(err)) {
         await markCheckedIn();
@@ -155,7 +167,7 @@ export default function ProfileScreen() {
             <Text style={[styles.account, { color: colors.text }]}>{user.account || '已登录用户'}</Text>
             <Text style={[styles.sub, { color: colors.textSecondary }]}>
               {ROLE_LABELS[user.role ?? 0] ?? '普通用户'}
-              {user.status ? ` · ${STATUS_LABELS[user.status] ?? ''}` : ''} · 小鱼干 {user.fish?.fishCount ?? 0}
+              {user.status ? ` · ${STATUS_LABELS[user.status] ?? ''}` : ''} · 小鱼干 {formatFish(user.fish?.fishCount)}
             </Text>
           </View>
           <View style={[styles.statsRow, { borderTopColor: colors.separator }]}>

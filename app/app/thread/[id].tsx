@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, authOpts, errorMessage } from '../../src/api/client';
 import { ActionIcon } from '../../src/components/ActionIcon';
@@ -25,6 +26,9 @@ import { flattenPostPages, useThreadPosts } from '../../src/hooks/useThreadPosts
 import { planRateChange, rateStateOf, rateValue, threadDisplay } from '../../src/rules/fold';
 import { useTheme } from '../../src/store/prefs';
 import { formatShortTime, formatThreadId, tsToMs } from '../../src/utils/format';
+import { parseReadPositions, resumeFloor, updateReadPosition } from '../../src/utils/readPosition';
+
+const READ_POS_KEY = 'treehole.read-positions';
 
 type DialogState =
   | { kind: 'appreciateThread' }
@@ -77,6 +81,37 @@ export default function ThreadScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<FlatList<Post>>(null);
   const scrolledForFloor = useRef('');
+  const readPosRef = useRef<Record<string, string>>({});
+  const [resumedFloor, setResumedFloor] = useState('');
+
+  // Resume reading position when opened without an explicit floor target.
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(READ_POS_KEY)
+      .then((raw) => {
+        if (cancelled) return;
+        readPosRef.current = parseReadPositions(raw);
+        if (!initialFloor) {
+          const floor = resumeFloor(readPosRef.current, threadId);
+          if (floor) {
+            setResumedFloor(floor);
+            setTargetFloor(floor);
+            setHighlightFloor(floor);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadId]);
+
+  const recordReadFloor = useCallback((floor?: string) => {
+    if (!floor) return;
+    const next = updateReadPosition(readPosRef.current, threadId, floor);
+    if (next === readPosRef.current) return;
+    readPosRef.current = next;
+    AsyncStorage.setItem(READ_POS_KEY, JSON.stringify(next)).catch(() => {});
+  }, [threadId]);
 
   const threadQuery = useQuery({
     queryKey: ['thread', mode, threadId],
@@ -586,7 +621,7 @@ export default function ThreadScreen() {
 
           {highlightFloor ? (
             <View style={[styles.targetBar, { backgroundColor: colors.badgeBg }]}>
-              <Text style={[styles.targetText, { color: colors.primary }]}>定位目标：第 {highlightFloor} 楼</Text>
+              <Text style={[styles.targetText, { color: colors.primary }]}>{resumedFloor === highlightFloor ? `上次读到第 ${highlightFloor} 楼` : `定位目标：第 ${highlightFloor} 楼`}</Text>
               {!postsQuery.isFetching && !postsQuery.isError && !posts.some((p) => p.floor === highlightFloor) ? (
                 <Text style={[styles.targetText, { color: colors.textMuted }]}>当前读取范围内未找到目标楼层。</Text>
               ) : null}
@@ -626,6 +661,7 @@ export default function ThreadScreen() {
             onReport={(post) => setDialog({ kind: 'reportPost', post })}
             onDelete={(post) => setDialog({ kind: 'deletePost', post })}
             onCopyLink={(post) => copyLink(post.floor)}
+            onJumpToFloor={(floor) => jumpToFloor(floor)}
             onOpenRsa={(hint) =>
               router.push({
                 pathname: '/rsa',
@@ -661,6 +697,10 @@ export default function ThreadScreen() {
           if (postsQuery.hasNextPage && !postsQuery.isFetchingNextPage) postsQuery.fetchNextPage();
         }}
         onEndReachedThreshold={0.4}
+        onViewableItemsChanged={({ viewableItems }) => {
+          for (const v of viewableItems) recordReadFloor((v.item as Post)?.floor);
+        }}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 30 }}
         onScrollToIndexFailed={(info) => {
           listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index + 220, animated: false });
           setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.2, animated: true }), 250);

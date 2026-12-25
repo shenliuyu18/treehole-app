@@ -28,6 +28,7 @@ interface PostItemProps {
   onReport: (post: Post) => void;
   onDelete: (post: Post) => void;
   onCopyLink: (post: Post) => void;
+  onJumpToFloor?: (floor: string) => void;
   onOpenRsa: (params: RsaHintParams) => void;
   highlighted?: boolean;
   // Guest preview: hide every write/interaction affordance (appreciate,
@@ -45,6 +46,7 @@ export function PostItem({
   onReport,
   onDelete,
   onCopyLink,
+  onJumpToFloor,
   onOpenRsa,
   highlighted,
   readOnly,
@@ -111,7 +113,14 @@ export function PostItem({
         </View>
 
         {post.replyToFloor?.value || post.replyToIdentityCode?.value || post.replyToPost ? (
-          <View style={[styles.quote, { backgroundColor: colors.inputBg }]}>
+          <Pressable
+            style={[styles.quote, { backgroundColor: colors.inputBg }]}
+            disabled={!onJumpToFloor || !(post.replyToFloor?.value ?? post.replyToPost?.floor)}
+            onPress={() => {
+              const f = post.replyToFloor?.value ?? post.replyToPost?.floor;
+              if (f) onJumpToFloor?.(String(f));
+            }}
+          >
             <Text style={[styles.quoteTitle, { color: colors.textSecondary }]} numberOfLines={1}>
               回复 #{post.replyToFloor?.value ?? post.replyToPost?.floor ?? '?'}
               {post.replyToIdentityCode?.value || post.replyToPost?.identityCode
@@ -122,7 +131,7 @@ export function PostItem({
             <Text style={[styles.quoteBody, { color: colors.textMuted }]} numberOfLines={1}>
               {post.replyToPost?.preview || post.replyToPost?.content || ''}
             </Text>
-          </View>
+          </Pressable>
         ) : null}
 
         <View style={styles.contentWrap}>

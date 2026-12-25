@@ -32,7 +32,7 @@ test('loginSourceForPlatform maps platform to LoginSource', () => {
 });
 
 test('normalizeEmailAccount strips @sjtu.edu.cn and rejects invalid input', () => {
-  assert.equal(normalizeEmailAccount('  Foo.Bar@sjtu.edu.cn '), 'Foo.Bar');
+  assert.equal(normalizeEmailAccount('  Foo.Bar@sjtu.edu.cn '), 'foo.bar');
   assert.equal(normalizeEmailAccount('foo123'), 'foo123');
   assert.throws(() => normalizeEmailAccount(''));
   assert.throws(() => normalizeEmailAccount('a@b.com'));

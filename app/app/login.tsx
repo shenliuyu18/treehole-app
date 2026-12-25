@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorMessage } from '../src/api/client';
@@ -35,6 +35,13 @@ export default function LoginScreen() {
   const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [jaccountBusy, setJaccountBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((v) => v - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   const source = loginSourceForPlatform(Platform.OS);
 
@@ -48,8 +55,8 @@ export default function LoginScreen() {
     let normalized: string;
     try {
       normalized = normalizeEmailAccount(account);
-    } catch {
-      toast.show('请输入交大邮箱用户名', 'warning');
+    } catch (err) {
+      toast.show(errorMessage(err), 'warning');
       return;
     }
     exitGuest();
@@ -58,6 +65,7 @@ export default function LoginScreen() {
       await api.requestEmailCode(normalized, source);
       setAccount(normalized);
       setSent(true);
+      setResendIn(60);
       toast.show('验证码已发送到邮箱', 'success');
       setTimeout(() => codeInputRef.current?.focus(), 100);
     } catch (err) {
@@ -174,6 +182,19 @@ export default function LoginScreen() {
               />
             </View>
             <Button title="登录" variant="gradient" size="lg" loading={busy} onPress={loginWithCode} />
+            <Text style={[styles.codeHint, { color: colors.textMuted }]}>
+              没收到？确认邮箱无误，看看垃圾邮件箱；验证码发到 {account}@sjtu.edu.cn
+            </Text>
+            <Pressable
+              onPress={sendCode}
+              disabled={resendIn > 0 || sending}
+              style={styles.switchEmail}
+              hitSlop={8}
+            >
+              <Text style={[styles.switchEmailText, { color: resendIn > 0 ? colors.textMuted : colors.primary }]}>
+                {sending ? '发送中…' : resendIn > 0 ? `重新发送（${resendIn}s）` : '重新发送验证码'}
+              </Text>
+            </Pressable>
             <Pressable
               onPress={() => {
                 setSent(false);
@@ -241,6 +262,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, paddingVertical: 11 },
   suffix: { fontSize: 14 },
   switchEmail: { alignSelf: 'center', marginTop: 14 },
+  codeHint: { fontSize: 12, textAlign: 'center', marginTop: 12, lineHeight: 17 },
   switchEmailText: { fontSize: 13, fontWeight: '600' },
   divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 28, gap: 12 },
   dividerLine: { flex: 1, height: 1 },

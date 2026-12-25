@@ -4,7 +4,7 @@ export function normalizeEmailAccount(input: string): string {
   if (!account || account.includes('@') || /\s/.test(account)) {
     throw new Error('请输入交大邮箱用户名或 @sjtu.edu.cn 邮箱');
   }
-  return account;
+  return account.toLowerCase();
 }
 
 export function validateEmailCode(input: string): string {
