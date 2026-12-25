@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.0"
+version = "1.0.8"
 description = "亦可赛艇桌面客户端（TreeHole Desktop）"
 authors = ["you"]
 license = ""

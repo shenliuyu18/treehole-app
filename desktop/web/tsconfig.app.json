@@ -65,6 +65,9 @@
       ],
       "expo-application": [
         "./src/shims/expo-application.ts"
+      ],
+      "expo-secure-store": [
+        "./src/shims/expo-secure-store.ts"
       ]
     },
     "noUnusedLocals": false,

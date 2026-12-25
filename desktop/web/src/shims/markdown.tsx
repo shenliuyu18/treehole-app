@@ -13,7 +13,15 @@ function MdCode({ children: c, className }: { children?: React.ReactNode; classN
   return <code className={className} style={toCss(styles.code_inline, { fontFamily: 'Consolas, monospace' })}>{c}</code>;
 }
 
-export default function Markdown({ style, children }: { style?: Record<string, Record<string, unknown>>; children?: string }) {
+export default function Markdown({
+  style,
+  children,
+  onLinkPress,
+}: {
+  style?: Record<string, Record<string, unknown>>;
+  children?: string;
+  onLinkPress?: (url: string) => boolean;
+}) {
   const s = style ?? {};
   return (
     <StyleMapContext.Provider value={s}>
@@ -33,7 +41,11 @@ export default function Markdown({ style, children }: { style?: Record<string, R
                 style={{ ...toCss(s.link), textDecoration: 'underline', cursor: 'pointer' }}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (href) void Linking.openURL(href);
+                  // Shared MarkdownView guards schemes via onLinkPress
+                  // (http/https/mailto only); bare URLs were linkified there.
+                  if (href && (onLinkPress ? onLinkPress(href) : /^(?:https?|mailto):/i.test(href))) {
+                    void Linking.openURL(href);
+                  }
                 }}
               >
                 {c}

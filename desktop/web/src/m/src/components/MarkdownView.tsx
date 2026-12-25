@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import Markdown from 'react-native-markdown-display';
 import { useTheme } from '../store/prefs';
+import { isOpenableUrl, linkifyMarkdown } from '../utils/links';
 
 export function MarkdownView({ content }: { content: string }) {
   const { colors } = useTheme();
@@ -54,5 +55,12 @@ export function MarkdownView({ content }: { content: string }) {
     }),
     [colors],
   );
-  return <Markdown style={styles}>{content || ''}</Markdown>;
+  // Bare URLs become links (opened in the system browser by the renderer);
+  // only http(s)/mailto may open from user content. Quote blocks are plain
+  // text outside this component, so floor-jump taps never conflict.
+  return (
+    <Markdown style={styles} onLinkPress={(url) => isOpenableUrl(url)}>
+      {linkifyMarkdown(content || '')}
+    </Markdown>
+  );
 }

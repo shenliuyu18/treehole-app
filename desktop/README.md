@@ -21,7 +21,9 @@
 - 通知：三类通知（主题被回复/回帖被回复/系统消息）分类型分页合并、来源解析与楼层跳转、单条已读、全部已读确认、侧栏未读角标与每分钟轮询。
 - 我的：资料卡与 4 项统计（主题/回帖/获赞/获踩）、每日签到（本地按日期去重 + 服务端已签到容错）、身份管理（领取额度查询、切换活跃、删除确认）、我发的帖/我的收藏/我参与的/我的回复。
 - 发帖：身份、分区、最多 3 个标签选择，草稿自动保存（localStorage），发布成功自动跳转新主题。
-- 偏好设置：主题（浅色/深色/跟随系统）、已读置灰、折叠规则、自动订阅开关、屏蔽词增删、排除分区/标签勾选保存；游客模式仅可调整显示模式。
+- 偏好设置：主题（浅色/深色/跟随系统）、已读置灰、折叠规则、自动订阅开关、屏蔽词增删、排除分区/标签勾选保存；游客模式仅可调整显示模式。设置页顶部「关于」区显示当前版本与更新检测状态，可手动检查更新。
+- 更新检测：与移动端共用同一套逻辑，打开应用时查 GitHub 最新 Release（api.github.com 不通时走 jsDelivr CDN 兜底，白名单已含两域名），有新版弹窗提示并打开 Release 页；不做应用内自动安装。
+- 正文链接：帖子/回复正文中的裸 URL 自动识别为可点击链接（长链接显示截断），点击在系统浏览器打开；仅 http/https/mailto 可打开。
 - RSA 工具：本地密钥列表持久化、生成 1024/2048 位密钥、导入公钥/私钥、复制/删除、PKCS#1 v1.5 加解密、帖子正文密文/公钥自动识别并带入工具。
 
 ## 目录与架构
@@ -91,4 +93,16 @@ npx tauri build --target universal-apple-darwin --bundles dmg    # macOS：Unive
 
 ## 备注
 
-- 桌面端版本号独立维护（当前 `1.0.0`），不接入移动端 Android APK 的 GitHub Release 更新弹窗，也未接入自动更新与系统托盘。
+- 桌面端版本号与移动端对齐（源头为 `app/app.json` 的 `expo.version`），由同步脚本写入各桌面配置文件，不要手改。未接入应用内自动安装与系统托盘。
+- 登录 token 不再明文存 WebView localStorage：经 `expo-secure-store` shim 以 AES-GCM 加密后存入 tauri-plugin-store 文件（不可导出密钥在 IndexedDB）；旧版明文 token 首次启动自动迁移并删除，游客模式不落盘任何 token（游客 token 只在只读代理 Worker 的 Secret 里）。这防明文落盘与随手翻存储，不等同系统钥匙串；真钥匙串需加 Rust keyring 插件，后续可做。
+
+## 与移动端同步
+
+桌面 UI 是移动端代码的拷贝（`app/app`、`app/src` → `web/src/m/`），平台差异在 `web/src/shims/`。移动端改完功能后运行：
+
+```bash
+node desktop/scripts/sync-mobile.mjs           # 同步代码 + 对齐版本号，同步后自动跑桌面 tsc/lint
+node desktop/scripts/sync-mobile.mjs --check   # 只报告漂移（CI/发版前检查），有漂移退出码 1
+```
+
+脚本保留 5 个桌面分叉文件不覆盖（`app/login.tsx`、`app/rsa.tsx`、`src/api/client.ts`、`src/grpc/transport.ts`、`src/polyfills.ts`，均为桌面专属小改）；这些文件在移动端有改动时需人工 diff 合并。版本号以 `app/app.json` 为准，同步写入 `desktop/package.json`、`desktop/web/package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`/`Cargo.lock` 与生成的 `web/src/shims/version.ts`。

@@ -21,6 +21,7 @@ export default defineConfig({
       exactAlias('expo-application', 'expo-application.ts'),
       exactAlias('expo-status-bar', 'expo-status-bar.tsx'),
       exactAlias('expo-web-browser', 'expo-web-browser.ts'),
+      exactAlias('expo-secure-store', 'expo-secure-store.ts'),
       exactAlias('@expo/vector-icons/Ionicons', 'Ionicons.tsx'),
       exactAlias('@expo/vector-icons/MaterialCommunityIcons', 'MaterialCommunityIcons.tsx'),
       exactAlias('@react-native-async-storage/async-storage', 'async-storage.ts'),

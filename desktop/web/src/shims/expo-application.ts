@@ -1,2 +1,4 @@
-export const nativeApplicationVersion: string | null = '1.0.0';
+import { APP_VERSION } from './version';
+
+export const nativeApplicationVersion: string | null = APP_VERSION;
 export default { nativeApplicationVersion };

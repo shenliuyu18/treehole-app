@@ -1,3 +1,5 @@
+import { APP_VERSION } from './version';
+
 export default {
-  expoConfig: { version: '1.0.0' },
+  expoConfig: { version: APP_VERSION },
 };
