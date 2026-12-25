@@ -15,6 +15,8 @@ export interface UseThreadPostsOptions {
   sort?: number;
   onlyAuthor?: boolean;
   targetFloor?: string;
+  /** Extra gate, e.g. wait for the saved reading position before first load. */
+  enabled?: boolean;
 }
 
 function initialParam(targetFloor?: string): PostPageParam {
@@ -36,7 +38,7 @@ export function useThreadPosts(threadId: string, opts: UseThreadPostsOptions = {
 
   return useInfiniteQuery({
     queryKey: ['thread-posts', mode, threadId, sort, onlyAuthor, targetFloor],
-    enabled: (!!token || guest) && !!threadId,
+    enabled: (!!token || guest) && !!threadId && opts.enabled !== false,
     initialPageParam: initialParam(targetFloor),
     queryFn: async ({ pageParam, signal }) => {
       const res = await api.getThreadPostsEx(

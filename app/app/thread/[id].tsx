@@ -26,9 +26,21 @@ import { flattenPostPages, useThreadPosts } from '../../src/hooks/useThreadPosts
 import { planRateChange, rateStateOf, rateValue, threadDisplay } from '../../src/rules/fold';
 import { useTheme } from '../../src/store/prefs';
 import { formatShortTime, formatThreadId, tsToMs } from '../../src/utils/format';
-import { parseReadPositions, resumeFloor, updateReadPosition } from '../../src/utils/readPosition';
+import {
+  anchorFloor,
+  EMPTY_READ_POSITIONS,
+  floorsAfter,
+  parseReadPositions,
+  resumeFloor,
+  serializeReadPositions,
+  updateReadPosition,
+  type ReadPositions,
+} from '../../src/utils/readPosition';
 
 const READ_POS_KEY = 'treehole.read-positions';
+// A floor only counts as "being read" once it has stayed substantially
+// visible for a moment; floors that flash past during a fling never register.
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 40, minimumViewTime: 500 };
 
 type DialogState =
   | { kind: 'appreciateThread' }
@@ -81,12 +93,22 @@ export default function ThreadScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<FlatList<Post>>(null);
   const scrolledForFloor = useRef('');
-  const readPosRef = useRef<Record<string, string>>({});
+  const scrollAnimatedRef = useRef(false);
+  const userScrolledRef = useRef(false);
+  const readPosRef = useRef<ReadPositions>(EMPTY_READ_POSITIONS);
+  const positionsLoadedRef = useRef(false);
+  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [resumedFloor, setResumedFloor] = useState('');
+  // Posts wait for the saved position so the first load already starts at
+  // the resume window — no flash of floor 1 followed by a jump.
+  const [positionReady, setPositionReady] = useState(!!initialFloor);
+  const [pill, setPill] = useState<{ kind: 'resume' | 'target'; floor: string } | null>(null);
 
   // Resume reading position when opened without an explicit floor target.
   useEffect(() => {
     let cancelled = false;
+    // Never let a slow storage read block the thread.
+    const giveUp = setTimeout(() => { if (!cancelled) setPositionReady(true); }, 800);
     AsyncStorage.getItem(READ_POS_KEY)
       .then((raw) => {
         if (cancelled) return;
@@ -97,21 +119,51 @@ export default function ThreadScreen() {
             setResumedFloor(floor);
             setTargetFloor(floor);
             setHighlightFloor(floor);
+            setPill({ kind: 'resume', floor });
           }
         }
       })
-      .catch(() => {});
-    return () => { cancelled = true; };
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(giveUp);
+        positionsLoadedRef.current = true;
+        if (!cancelled) setPositionReady(true);
+      });
+    return () => { cancelled = true; clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId]);
 
+  const flushReadPosition = useCallback(() => {
+    if (writeTimerRef.current) {
+      clearTimeout(writeTimerRef.current);
+      writeTimerRef.current = null;
+    }
+    AsyncStorage.setItem(READ_POS_KEY, serializeReadPositions(readPosRef.current)).catch(() => {});
+  }, []);
+
   const recordReadFloor = useCallback((floor?: string) => {
-    if (!floor) return;
+    // Recording before the saved map loads would overwrite other threads.
+    if (!floor || !positionsLoadedRef.current) return;
     const next = updateReadPosition(readPosRef.current, threadId, floor);
     if (next === readPosRef.current) return;
     readPosRef.current = next;
-    AsyncStorage.setItem(READ_POS_KEY, JSON.stringify(next)).catch(() => {});
-  }, [threadId]);
+    // Debounce storage writes; scrolling advances the anchor floor by floor.
+    if (!writeTimerRef.current) {
+      writeTimerRef.current = setTimeout(flushReadPosition, 1500);
+    }
+  }, [threadId, flushReadPosition]);
+
+  useEffect(() => () => {
+    if (writeTimerRef.current) flushReadPosition();
+  }, [flushReadPosition]);
+
+  // The pill explains where the list landed; it dismisses itself, on close,
+  // or as soon as the user starts scrolling on their own.
+  useEffect(() => {
+    if (!pill) return;
+    const t = setTimeout(() => setPill(null), 5000);
+    return () => clearTimeout(t);
+  }, [pill]);
 
   const threadQuery = useQuery({
     queryKey: ['thread', mode, threadId],
@@ -123,7 +175,7 @@ export default function ThreadScreen() {
   });
   const thread = threadQuery.data;
 
-  const postsQuery = useThreadPosts(threadId, { sort, onlyAuthor, targetFloor });
+  const postsQuery = useThreadPosts(threadId, { sort, onlyAuthor, targetFloor, enabled: positionReady });
   const posts = useMemo(() => flattenPostPages(postsQuery.data?.pages, sort), [postsQuery.data, sort]);
 
   const subscribeQuery = useQuery({
@@ -170,18 +222,17 @@ export default function ThreadScreen() {
     if (index < 0) return;
     if (scrolledForFloor.current === highlightFloor) return;
     scrolledForFloor.current = highlightFloor;
+    // Resume lands instantly (animated only for an explicit floor jump);
+    // viewPosition leaves a sliver of the previous floor as context above.
     const timer = setTimeout(() => {
-      listRef.current?.scrollToIndex({ index, viewPosition: 0.2, animated: true });
-    }, 300);
+      listRef.current?.scrollToIndex({ index, viewPosition: 0.12, animated: scrollAnimatedRef.current });
+    }, 0);
     return () => clearTimeout(timer);
   }, [posts, highlightFloor]);
 
   useEffect(() => {
     if (!highlightFloor) return;
-    const clear = setTimeout(() => {
-      setHighlightFloor('');
-      scrolledForFloor.current = '';
-    }, 3200);
+    const clear = setTimeout(() => setHighlightFloor(''), 6000);
     return () => clearTimeout(clear);
   }, [highlightFloor]);
 
@@ -352,10 +403,70 @@ export default function ThreadScreen() {
       return;
     }
     setJumpInput('');
+    scrollAnimatedRef.current = true;
     setHighlightFloor(f);
     scrolledForFloor.current = '';
     setTargetFloor(f);
+    setPill({ kind: 'target', floor: f });
   };
+
+  const backToStart = useCallback(() => {
+    setPill(null);
+    setResumedFloor('');
+    setHighlightFloor('');
+    setTargetFloor('');
+    scrolledForFloor.current = '';
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    // The refetched first page replaces the resume window; stay at the top.
+    setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: false }), 350);
+  }, []);
+
+  // Switching order/filter starts from that view's natural beginning; the
+  // resume window must not leak into 最新/热门/只看楼主.
+  const changeSort = (value: number) => {
+    if (value === sort) return;
+    setSort(value);
+    setPill(null);
+    setResumedFloor('');
+    setHighlightFloor('');
+    setTargetFloor('');
+    scrolledForFloor.current = '';
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  const toggleOnlyAuthor = () => {
+    setOnlyAuthor((v) => !v);
+    setPill(null);
+    setResumedFloor('');
+    setHighlightFloor('');
+    setTargetFloor('');
+    scrolledForFloor.current = '';
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  // Latest-handler ref: FlatList does not support swapping
+  // onViewableItemsChanged, so pass one stable wrapper.
+  const viewableHandlerRef = useRef<(info: { viewableItems: { item: Post; index: number | null }[] }) => void>(() => {});
+  viewableHandlerRef.current = ({ viewableItems }) => {
+    if (!userScrolledRef.current) return;
+    // Scrolling up into the top of the loaded window pulls earlier floors
+    // in, so context above the resume anchor is one continuous scroll.
+    const firstIndex = viewableItems[0]?.index;
+    if (
+      firstIndex !== null && firstIndex !== undefined && firstIndex <= 2 &&
+      postsQuery.hasPreviousPage && !postsQuery.isFetchingPreviousPage
+    ) {
+      postsQuery.fetchPreviousPage();
+    }
+    // Only sequential reading advances the anchor: 最新/热门/只看楼主 are
+    // browsing modes, and programmatic jumps never set userScrolledRef.
+    if (sort !== Sort.ASC || onlyAuthor) return;
+    recordReadFloor(anchorFloor(viewableItems.map((v) => v.item?.floor)));
+  };
+  const onViewableItemsChanged = useCallback(
+    (info: { viewableItems: { item: Post; index: number | null }[] }) => viewableHandlerRef.current(info),
+    [],
+  );
 
   const dialogContent = useMemo(() => {
     if (!dialog) return null;
@@ -570,7 +681,7 @@ export default function ThreadScreen() {
       {display.kind !== 'hidden' ? (
         <>
           <View style={styles.toolbar}>
-            <Pressable onPress={() => setOnlyAuthor((v) => !v)} style={styles.onlyAuthor} hitSlop={6}>
+            <Pressable onPress={toggleOnlyAuthor} style={styles.onlyAuthor} hitSlop={6}>
               <Ionicons
                 name={onlyAuthor ? 'checkbox' : 'square-outline'}
                 size={18}
@@ -586,7 +697,7 @@ export default function ThreadScreen() {
               ].map((opt) => {
                 const active = sort === opt.value;
                 return (
-                  <Pressable key={opt.value} onPress={() => setSort(opt.value)} hitSlop={6}>
+                  <Pressable key={opt.value} onPress={() => changeSort(opt.value)} hitSlop={6}>
                     <Text style={[styles.sortText, { color: active ? colors.primary : colors.textMuted, fontWeight: active ? '600' : '400' }]}>
                       {opt.label}
                     </Text>
@@ -619,23 +730,6 @@ export default function ThreadScreen() {
             ) : null}
           </View>
 
-          {highlightFloor ? (
-            <View style={[styles.targetBar, { backgroundColor: colors.badgeBg }]}>
-              <Text style={[styles.targetText, { color: colors.primary }]}>{resumedFloor === highlightFloor ? `上次读到第 ${highlightFloor} 楼` : `定位目标：第 ${highlightFloor} 楼`}</Text>
-              {!postsQuery.isFetching && !postsQuery.isError && !posts.some((p) => p.floor === highlightFloor) ? (
-                <Text style={[styles.targetText, { color: colors.textMuted }]}>当前读取范围内未找到目标楼层。</Text>
-              ) : null}
-              <Pressable
-                onPress={() => {
-                  setHighlightFloor('');
-                  setTargetFloor('');
-                }}
-                hitSlop={8}
-              >
-                <Text style={[styles.targetReset, { color: colors.primary }]}>从第 1 楼查看</Text>
-              </Pressable>
-            </View>
-          ) : null}
         </>
       ) : null}
     </View>
@@ -693,19 +787,58 @@ export default function ThreadScreen() {
           ) : null
         }
         contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 24 }}
+        initialNumToRender={15}
+        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         onEndReached={() => {
           if (postsQuery.hasNextPage && !postsQuery.isFetchingNextPage) postsQuery.fetchNextPage();
         }}
         onEndReachedThreshold={0.4}
-        onViewableItemsChanged={({ viewableItems }) => {
-          for (const v of viewableItems) recordReadFloor((v.item as Post)?.floor);
+        onScrollBeginDrag={() => {
+          userScrolledRef.current = true;
+          setPill(null);
         }}
-        viewabilityConfig={{ itemVisiblePercentThreshold: 30 }}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={VIEWABILITY_CONFIG}
         onScrollToIndexFailed={(info) => {
           listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index + 220, animated: false });
-          setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.2, animated: true }), 250);
+          setTimeout(
+            () => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.12, animated: scrollAnimatedRef.current }),
+            250,
+          );
         }}
       />
+
+      {pill ? (
+        <View
+          style={[
+            styles.pill,
+            {
+              bottom: insets.bottom + (guest || thread.isReadOnly ? 16 : 76),
+              backgroundColor: colors.card,
+              borderColor: colors.cardBorder,
+            },
+          ]}
+        >
+          <Ionicons name="bookmark-outline" size={14} color={colors.primary} />
+          <Text style={[styles.pillText, { color: colors.text }]}>
+            {pill.kind === 'resume'
+              ? floorsAfter(pill.floor, thread.replyCount) > 0
+                ? `上次读到第 ${pill.floor} 楼，后面还有约 ${floorsAfter(pill.floor, thread.replyCount)} 楼`
+                : `上次读到第 ${pill.floor} 楼`
+              : !postsQuery.isFetching && !postsQuery.isError && posts.length > 0 && !posts.some((p) => p.floor === pill.floor)
+                ? `未找到第 ${pill.floor} 楼`
+                : `定位到第 ${pill.floor} 楼`}
+          </Text>
+          {pill.kind === 'resume' ? (
+            <Pressable onPress={backToStart} hitSlop={8}>
+              <Text style={[styles.pillAction, { color: colors.primary }]}>从头看</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => setPill(null)} hitSlop={8}>
+            <Ionicons name="close" size={15} color={colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {thread.isReadOnly ? (
         <View
@@ -788,18 +921,25 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     fontSize: 13,
   },
-  targetBar: {
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginTop: 8,
+  pill: {
+    position: 'absolute',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
+    maxWidth: '92%',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
-  targetText: { fontSize: 12 },
-  targetReset: { fontSize: 12, fontWeight: '600', marginLeft: 'auto' },
+  pillText: { fontSize: 12.5, flexShrink: 1 },
+  pillAction: { fontSize: 12.5, fontWeight: '600' },
   footerNote: { paddingVertical: 16, alignItems: 'center' },
   footerNoteText: { fontSize: 12 },
   readOnly: { borderTopWidth: 1, paddingVertical: 14, alignItems: 'center' },
