@@ -137,8 +137,15 @@ export function toCss(style: unknown, base?: Record<string, unknown>): React.CSS
     }
   }
   if (!raw.borderStyle) {
-    const bw = raw.borderWidth ?? raw.borderTopWidth ?? raw.borderBottomWidth ?? raw.borderLeftWidth ?? raw.borderRightWidth;
-    if (bw !== undefined && bw !== 0 && bw !== '0px' && bw !== '0') out.borderStyle = 'solid';
+    const nonZero = (v: unknown) => v !== undefined && v !== null && v !== 0 && v !== '0px' && v !== '0';
+    if (nonZero(raw.borderWidth)) {
+      out.borderStyle = 'solid';
+    } else {
+      for (const side of ['Top', 'Bottom', 'Left', 'Right'] as const) {
+        const w = raw[`border${side}Width`];
+        if (nonZero(w)) out[`border${side}Style`] = 'solid';
+      }
+    }
   }
   const boxShadow = shadowToCss(raw);
   if (boxShadow && !raw.boxShadow) out.boxShadow = boxShadow;

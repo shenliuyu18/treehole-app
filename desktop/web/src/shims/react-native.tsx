@@ -88,7 +88,7 @@ export const Pressable = forwardRef<HTMLDivElement, Record<string, unknown>>(fun
   const [pressed, setPressed] = useState(false);
   const enabled = !disabled && typeof onPress === 'function';
   const resolvedStyle = typeof style === 'function' ? (style as (s: PressableStateCallback) => unknown)({ pressed }) : style;
-  const base = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', position: 'relative', flexShrink: 0, minWidth: 0, minHeight: 0, userSelect: 'none' };
+  const base = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', position: 'relative', flexShrink: 0, minWidth: 0, minHeight: 0, userSelect: 'none', outline: 'none' };
   const css = toCss(resolvedStyle, base) as Record<string, unknown>;
   if (enabled) css.cursor = 'pointer';
   if (disabled) css.cursor = 'default';
