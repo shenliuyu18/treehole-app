@@ -38,7 +38,7 @@ test('already-checked-in gRPC codes are recognised', () => {
   assert.equal(isAlreadyCheckedInError(new Error('今天已经签过到了')), false);
 });
 
-import { highlightSegments, threadMatchesKeyword, scanPageCoverage, LOCAL_SEARCH } from '../src/utils/search';
+import { highlightSegments, threadMatchesKeyword, scanPageCoverage, drainPending, LOCAL_SEARCH } from '../src/utils/search';
 import { fieldTimeToMs } from '../src/utils/format';
 
 test('threadMatchesKeyword matches title/preview/content case-insensitively', () => {
@@ -92,4 +92,20 @@ test('scanPageCoverage handles empty and all-pinned pages', () => {
   assert.equal(cov.countable, 0);
   assert.equal(cov.oldestMs, null);
   assert.equal(cov.cursor, '1638610645120360188');
+});
+
+test('local search reveals matches in batches of 20', () => {
+  assert.equal(LOCAL_SEARCH.batchSize, 20);
+  const pending = Array.from({ length: 27 }, (_, i) => i);
+  // First batch: exactly 20 shown, 7 held back for the next batch.
+  const first = drainPending(pending, 0, LOCAL_SEARCH.batchSize);
+  assert.equal(first.revealed.length, 20);
+  assert.deepEqual(first.rest, [20, 21, 22, 23, 24, 25, 26]);
+  // Next batch reveals the held-back hits before scanning more.
+  const second = drainPending(first.rest, 20, 40);
+  assert.deepEqual(second.revealed, [20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(second.rest, []);
+  // Already at target / empty queue: nothing moves.
+  assert.deepEqual(drainPending([1, 2], 20, 20), { revealed: [], rest: [1, 2] });
+  assert.deepEqual(drainPending([], 0, 20), { revealed: [], rest: [] });
 });

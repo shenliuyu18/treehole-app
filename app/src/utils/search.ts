@@ -53,8 +53,19 @@ export const LOCAL_SEARCH = {
   guestMaxPages: 48,
   authIntervalMs: 100,
   guestIntervalMs: 400,
-  maxMatches: 100,
+  /** Matches revealed per batch; scanning pauses until the list bottom. */
+  batchSize: 20,
 } as const;
+
+/**
+ * Move hits from the pending queue into view until `target` are shown.
+ * A scanned page can overshoot the batch (10 threads/page); the surplus
+ * stays pending and is revealed by the next batch without rescanning.
+ */
+export function drainPending<T>(pending: T[], shown: number, target: number): { revealed: T[]; rest: T[] } {
+  const take = Math.max(0, Math.min(pending.length, target - shown));
+  return { revealed: pending.slice(0, take), rest: pending.slice(take) };
+}
 
 export interface ScanPageThread {
   isTop?: boolean;

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, authOpts } from '../../src/api/client';
 import { KeyboardAvoider } from '../../src/components/KeyboardAvoider';
@@ -26,6 +26,14 @@ export default function SearchScreen() {
   const [keyword, setKeyword] = useState('');
   const [jump, setJump] = useState<ThreadJump | null>(null);
   const [runId, setRunId] = useState(0);
+  const [focused, setFocused] = useState(true);
+  // Leaving the screen stops an in-flight scan batch; refocus resumes it.
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
 
   // Official SearchThreads first (logged-in only): if the backend ever
   // recovers, keyword search uses it automatically. On error we fall back
@@ -46,7 +54,7 @@ export default function SearchScreen() {
 
   const officialFailed = !!token && !!keyword && query.isError;
   const localActive = !!keyword && (guest || officialFailed);
-  const local = useLocalSearch(keyword, localActive);
+  const local = useLocalSearch(keyword, localActive, !focused);
 
   const officialThreads = useMemo(() => {
     const seen = new Set<string>();
@@ -103,7 +111,9 @@ export default function SearchScreen() {
             ? `已扫描最近 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}，更早的帖子不在搜索范围内`
             : local.status === 'error'
               ? `本地搜索中断：${local.error ?? ''}（已扫描 ${local.scanned} 条）`
-              : `已扫描 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}`}
+              : local.status === 'paused'
+                ? `已扫描 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}，滑到底继续搜索`
+                : `已扫描 ${local.scanned} 条${local.oldestMs ? `（至 ${formatShortTime(local.oldestMs)}）` : ''}，没有更多了`}
       </Text>
     </View>
   );
@@ -164,9 +174,30 @@ export default function SearchScreen() {
           )}
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled"
+          onEndReached={() => {
+            if (local.hasMore) local.loadMore();
+          }}
+          onEndReachedThreshold={0.4}
           ListHeaderComponent={localHeader}
           ListEmptyComponent={
             local.status === 'scanning' ? null : <EmptyState title="扫描范围内没有找到相关帖子" />
+          }
+          ListFooterComponent={
+            local.status === 'scanning' ? (
+              <Loading label="继续搜索中…" />
+            ) : local.status === 'error' ? (
+              <Pressable style={styles.moreBtn} onPress={local.loadMore}>
+                <Text style={[styles.moreText, { color: colors.primary }]}>重试继续搜索</Text>
+              </Pressable>
+            ) : local.hasMore ? (
+              <Pressable style={styles.moreBtn} onPress={local.loadMore}>
+                <Text style={[styles.moreText, { color: colors.primary }]}>继续搜索</Text>
+              </Pressable>
+            ) : local.matches.length > 0 ? (
+              <View style={styles.footer}>
+                <Text style={[styles.footerText, { color: colors.textMuted }]}>没有更多了</Text>
+              </View>
+            ) : null
           }
         />
       ) : query.isPending ? (
@@ -215,6 +246,8 @@ const styles = StyleSheet.create({
   jumpWrap: { padding: 12 },
   footer: { paddingVertical: 20, alignItems: 'center' },
   footerText: { fontSize: 12 },
+  moreBtn: { paddingVertical: 16, alignItems: 'center' },
+  moreText: { fontSize: 14, fontWeight: '600' },
   scanBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10 },
   scanText: { flex: 1, fontSize: 12, lineHeight: 17 },
 });
