@@ -108,6 +108,11 @@ export default function ThreadScreen() {
   // the resume window — no flash of floor 1 followed by a jump.
   const [positionReady, setPositionReady] = useState(!!initialFloor);
   const [pill, setPill] = useState<{ kind: 'resume' | 'target'; floor: string } | null>(null);
+  // Measured height of the bottom bar (reply bar / read-only notice) so the
+  // floating pill always sits fully above it instead of guessing an offset —
+  // the identity row made the reply bar taller than the old fixed 76 and
+  // covered the pill's lower half.
+  const [bottomBarHeight, setBottomBarHeight] = useState<number | null>(null);
 
   // Resume reading position when opened without an explicit floor target.
   useEffect(() => {
@@ -843,7 +848,7 @@ export default function ThreadScreen() {
           style={[
             styles.pill,
             {
-              bottom: insets.bottom + (guest || thread.isReadOnly ? 16 : 76),
+              bottom: guest ? insets.bottom + 16 : (bottomBarHeight ?? insets.bottom + 96) + 12,
               backgroundColor: colors.card,
               borderColor: colors.cardBorder,
             },
@@ -872,6 +877,7 @@ export default function ThreadScreen() {
 
       {thread.isReadOnly ? (
         <View
+          onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}
           style={[
             styles.readOnly,
             { paddingBottom: insets.bottom + 12, borderTopColor: colors.separator, backgroundColor: colors.card },
@@ -880,7 +886,10 @@ export default function ThreadScreen() {
           <Text style={[styles.readOnlyText, { color: colors.textMuted }]}>本主题帖已关闭回复。</Text>
         </View>
       ) : guest ? null : (
-        <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.card }}>
+        <View
+          onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}
+          style={{ paddingBottom: insets.bottom, backgroundColor: colors.card }}
+        >
           <ReplyBar
             identities={identities}
             identityCode={chosenIdentity}
