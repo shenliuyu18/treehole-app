@@ -3,23 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>亦可赛艇 · 第三方客户端</title>
-  <meta name="description" content="亦可赛艇（treehole.jovianix.com）第三方 Android 客户端，基于 Expo + React Native 构建。" />
+  <title>亦可赛艇 · 第三方客户端 — Android / iOS / Windows / macOS</title>
+  <meta name="description" content="亦可赛艇（上海交通大学校园匿名社区）非官方第三方客户端，支持 Android、iOS、Windows 与 macOS，含游客预览、关键词搜索、通知与自动更新检测。" />
   <link rel="icon" type="image/png" href="./assets/logo.png" />
   <style>
     :root {
-      --bg: #0a0f1e;
-      --bg-soft: #101729;
-      --card: rgba(255, 255, 255, 0.04);
-      --card-border: rgba(255, 255, 255, 0.09);
-      --text: #f1f5ff;
-      --text-soft: #b7c0d8;
-      --text-muted: #7c87a3;
-      --primary: #818cf8;
-      --primary-strong: #6366f1;
-      --primary-deep: #5b21b6;
-      --gradient: linear-gradient(135deg, #818cf8 0%, #6366f1 45%, #5b21b6 100%);
-      --radius: 18px;
+      --bg: #0b0e17;
+      --bg-soft: #111625;
+      --card: #141a2c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef1fb;
+      --soft: #aab4cf;
+      --muted: #76819e;
+      --accent: #818cf8;
+      --accent-strong: #6366f1;
+      --radius: 16px;
       --max: 1080px;
     }
     * { box-sizing: border-box; }
@@ -28,384 +26,434 @@
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(1000px 520px at 12% -8%, rgba(99, 102, 241, 0.28), transparent 62%),
-        radial-gradient(900px 520px at 92% 4%, rgba(91, 33, 182, 0.24), transparent 60%),
-        var(--bg);
-      line-height: 1.65;
+      background: var(--bg);
+      line-height: 1.7;
       -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; display: block; }
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .88em; padding: 1px 6px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07); color: #cdd6f4; overflow-wrap: anywhere;
+    }
     .wrap { width: min(100% - 40px, var(--max)); margin: 0 auto; }
 
-    header.nav {
+    /* ---------- nav ---------- */
+    header {
       position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 14, 23, 0.82);
       backdrop-filter: blur(14px);
-      background: rgba(10, 15, 30, 0.72);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--border);
     }
-    .nav-inner { display: flex; align-items: center; gap: 14px; height: 64px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; }
-    .brand small { font-weight: 500; color: var(--text-muted); font-size: 12px; margin-left: 2px; }
-    nav.links { margin-left: auto; display: flex; gap: 22px; font-size: 14px; color: var(--text-soft); }
-    nav.links a:hover { color: #fff; }
-    .nav-cta {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 15px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      border: 1px solid rgba(129, 140, 248, 0.45); color: #dfe3ff;
-      background: rgba(99, 102, 241, 0.14);
+    .nav { display: flex; align-items: center; gap: 28px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .brand small { font-weight: 500; color: var(--muted); font-size: 12px; }
+    nav { margin-left: auto; display: flex; gap: 24px; font-size: 14px; color: var(--soft); }
+    nav a:hover { color: #fff; }
+    .nav-dl {
+      padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      color: #fff; background: var(--accent-strong);
     }
-    .nav-cta:hover { background: rgba(99, 102, 241, 0.26); }
+    .nav-dl:hover { background: #5457e8; }
 
-    .hero { padding: 76px 0 54px; }
-    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 44px; align-items: center; }
+    /* ---------- hero ---------- */
+    .hero { padding: 84px 0 72px; text-align: center; }
+    .hero .logo {
+      width: 104px; height: 104px; margin: 0 auto 26px; border-radius: 26px;
+      box-shadow: 0 24px 60px rgba(99, 102, 241, 0.35);
+    }
     .pill {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      color: #cfd4ff; background: rgba(129, 140, 248, 0.12);
-      border: 1px solid rgba(129, 140, 248, 0.28);
+      padding: 4px 14px; border-radius: 999px; font-size: 13px; color: var(--soft);
+      border: 1px solid var(--border); background: var(--bg-soft);
     }
-    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18); }
-    h1 { font-size: clamp(34px, 4.2vw, 50px); line-height: 1.14; margin: 20px 0 12px; letter-spacing: -0.02em; }
-    h1 .accent { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .lead { font-size: 17px; color: var(--text-soft); max-width: 540px; margin: 0 0 28px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      padding: 13px 22px; border-radius: 14px; font-weight: 700; font-size: 15px;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    .pill b { color: var(--accent); font-weight: 700; }
+    h1 { font-size: clamp(36px, 5vw, 54px); line-height: 1.15; margin: 22px 0 14px; letter-spacing: -0.02em; }
+    .lead { font-size: 17px; color: var(--soft); max-width: 620px; margin: 0 auto 36px; }
+    .dl-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 13px 24px; border-radius: 14px; font-weight: 700; font-size: 15px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      transition: border-color .15s, transform .15s;
     }
-    .btn:active { transform: scale(.98); }
-    .btn-primary {
-      color: #fff; background: var(--gradient);
-      box-shadow: 0 14px 34px rgba(99, 102, 241, 0.34);
-    }
-    .btn-primary:hover { box-shadow: 0 18px 40px rgba(99, 102, 241, 0.46); }
-    .btn-ghost {
-      color: var(--text-soft); border: 1px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.03);
-    }
-    .btn-ghost:hover { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
-    .meta-line { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: 13px; color: var(--text-muted); }
-    .meta-line b { color: var(--text-soft); font-weight: 600; }
-    .hero-art { display: flex; justify-content: center; }
-    .icon-card {
-      position: relative; width: min(300px, 72vw); aspect-ratio: 1;
-      border-radius: 42px; display: grid; place-items: center;
-      background: radial-gradient(circle at 30% 25%, rgba(129, 140, 248, 0.28), rgba(16, 23, 41, 0.6) 66%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-    .icon-card img { width: 62%; border-radius: 28%; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45); }
+    .dl-btn:hover { border-color: rgba(129, 140, 248, 0.55); transform: translateY(-1px); }
+    .dl-btn.primary { background: var(--accent-strong); border-color: transparent; color: #fff; }
+    .dl-btn.primary:hover { background: #5457e8; }
+    .dl-btn svg { width: 18px; height: 18px; flex: none; }
+    .hero-note { margin-top: 20px; font-size: 13px; color: var(--muted); }
+    .hero-note a { color: var(--accent); }
 
-    section { padding: 58px 0; }
-    .section-head { margin-bottom: 26px; }
-    .section-head h2 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 6px; letter-spacing: -0.01em; }
-    .section-head p { margin: 0; color: var(--text-muted); font-size: 15px; }
+    /* ---------- sections ---------- */
+    section { padding: 64px 0; border-top: 1px solid var(--border); }
+    .head { max-width: 780px; margin-bottom: 36px; }
+    .head h2 { font-size: clamp(24px, 3vw, 30px); margin: 0 0 8px; letter-spacing: -0.01em; }
+    .head p { margin: 0; color: var(--muted); font-size: 15px; }
 
-    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .feature {
-      padding: 20px 18px; border-radius: var(--radius);
-      background: var(--card); border: 1px solid var(--card-border);
-      transition: border-color .15s ease, transform .15s ease, background .15s ease;
+    .grid { display: grid; gap: 14px; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .card {
+      padding: 24px; border-radius: var(--radius);
+      background: var(--card); border: 1px solid var(--border);
     }
-    .feature:hover { border-color: rgba(129, 140, 248, 0.42); background: rgba(129, 140, 248, 0.07); transform: translateY(-2px); }
-    .feature svg { width: 22px; height: 22px; color: var(--primary); margin-bottom: 12px; }
-    .feature h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
-    .feature p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .card svg { width: 24px; height: 24px; color: var(--accent); margin-bottom: 14px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
 
+    /* screenshots */
     .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-    .shot {
-      border-radius: 26px; padding: 8px; background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--card-border);
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+    .shots figure { margin: 0; }
+    .shots img {
+      border-radius: 22px; border: 1px solid var(--border);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
     }
-    .shot img { border-radius: 20px; width: 100%; }
-    .shot figcaption { text-align: center; padding: 10px 4px 4px; font-size: 13px; color: var(--text-muted); }
+    .shots figcaption { text-align: center; padding-top: 12px; font-size: 13px; color: var(--muted); }
 
-    .install-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .step {
-      padding: 20px; border-radius: var(--radius);
-      background: var(--card); border: 1px solid var(--card-border);
+    /* download cards */
+    .platform { display: flex; flex-direction: column; }
+    .platform .top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+    .platform h3 { margin: 0; font-size: 18px; }
+    .platform .req { font-size: 13px; color: var(--muted); }
+    .platform p { font-size: 14px; color: var(--muted); margin: 6px 0 18px; }
+    .platform .files { margin-top: auto; display: grid; gap: 8px; }
+    .file {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      background: rgba(99, 102, 241, 0.13); border: 1px solid rgba(129, 140, 248, 0.3); color: #dfe3ff;
+      transition: background .15s;
     }
-    .step .num {
-      width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center;
-      font-weight: 800; font-size: 14px; color: #fff; background: var(--gradient); margin-bottom: 12px;
-    }
-    .step h3 { margin: 0 0 4px; font-size: 15px; }
-    .step p { margin: 0; font-size: 13px; color: var(--text-muted); }
-    .abi-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
-    .abi-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
-    .abi-list a { color: var(--primary); word-break: break-all; }
-    .abi-list span { color: var(--text-muted); font-size: 12px; }
+    .file:hover { background: rgba(99, 102, 241, 0.24); }
+    .file svg { width: 16px; height: 16px; flex: none; }
+    .file small { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 12px; text-align: right; }
+    .file.sub { background: transparent; border-color: var(--border); color: var(--soft); font-weight: 500; }
+    .file.sub:hover { border-color: rgba(129, 140, 248, 0.45); color: #fff; }
     .notice {
-      margin-top: 14px; padding: 14px 16px; border-radius: 14px; font-size: 13px; color: var(--text-soft);
-      background: rgba(129, 140, 248, 0.08); border: 1px solid rgba(129, 140, 248, 0.22);
+      margin-top: 16px; padding: 16px 20px; border-radius: var(--radius);
+      font-size: 14px; color: var(--soft);
+      background: var(--bg-soft); border: 1px solid var(--border);
     }
+    .notice a { color: var(--accent); }
 
-    .faq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .qa { padding: 20px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-border); }
-    .qa h3 { margin: 0 0 6px; font-size: 15px; }
-    .qa p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    /* guest + privacy */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .split .card p + p { margin-top: 10px; }
+    .split ul { margin: 12px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+    .split li { margin: 5px 0; }
+    .split li::marker { color: var(--accent); }
 
-    footer { padding: 36px 0 48px; border-top: 1px solid rgba(255, 255, 255, 0.06); color: var(--text-muted); font-size: 13px; }
-    .footer-inner { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
-    .footer-inner a:hover { color: #fff; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    /* faq */
+    details {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--card); margin-bottom: 10px; overflow: hidden;
+    }
+    summary {
+      padding: 18px 22px; font-weight: 600; font-size: 15px; cursor: pointer;
+      list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--accent); font-size: 20px; font-weight: 400; flex: none; }
+    details[open] summary::after { content: "−"; }
+    details .body { padding: 0 22px 20px; font-size: 14px; color: var(--muted); }
+    details .body a { color: var(--accent); }
 
-    @media (max-width: 960px) {
-      .features { grid-template-columns: repeat(2, 1fr); }
+    footer { padding: 40px 0 52px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+    .foot { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .foot a:hover { color: #fff; }
+
+    @media (max-width: 900px) {
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
       .shots { grid-template-columns: repeat(2, 1fr); }
-      .hero-grid { grid-template-columns: 1fr; gap: 28px; }
-      .hero-art { order: -1; }
-      .icon-card { width: min(220px, 56vw); border-radius: 34px; }
     }
     @media (max-width: 640px) {
-      nav.links { display: none; }
-      .install-grid, .faq { grid-template-columns: 1fr; }
-      .shots { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-      .features { grid-template-columns: 1fr 1fr; }
-      section { padding: 44px 0; }
+      nav a:not(.nav-dl) { display: none; }
+      .hero { padding: 56px 0 52px; }
+      section { padding: 48px 0; }
+      .grid-3, .grid-2, .split { grid-template-columns: 1fr; }
+      .dl-btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 13px 10px; }
     }
   </style>
 </head>
 <body>
-  <header class="nav">
-    <div class="wrap nav-inner">
+
+  <header>
+    <div class="wrap nav">
       <a class="brand" href="#top">
-        <img src="./assets/logo.png" alt="亦可赛艇" />
+        <img src="./assets/logo.png" alt="" />
         亦可赛艇 <small>第三方客户端</small>
       </a>
-      <nav class="links">
+      <nav>
         <a href="#features">功能</a>
         <a href="#screenshots">截图</a>
-        <a href="#desktop">桌面端</a>
-        <a href="#install">安装</a>
-        <a href="#faq">说明</a>
+        <a href="#download">下载</a>
+        <a href="#faq">常见问题</a>
+        <a class="nav-dl" href="#download">下载</a>
       </nav>
-      <a class="nav-cta" href="https://github.com/shenliuyu18/treehole-app" target="_blank" rel="noopener">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
-      </a>
     </div>
   </header>
 
   <main id="top">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
-          <span class="pill"><span class="dot"></span>第三方 Android / iOS / 桌面客户端</span>
-          <h1>亦可赛艇<br /><span class="accent">校园匿名社区，装进口袋</span></h1>
-          <p class="lead">
-            面向 treehole.jovianix.com 的非官方客户端，覆盖 Android、iOS 与 Windows / macOS 桌面端。原生体验、深色模式、完整互动与工具，
-            使用交大邮箱或 jAccount 登录，数据全部来自官方服务。
-          </p>
-          <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-              下载 APK（arm64-v8a）
-            </a>
-            <a class="btn btn-ghost" href="https://github.com/shenliuyu18/treehole-app" target="_blank" rel="noopener">查看源码</a>
-          </div>
-          <div class="meta-line">
-            <span>最新版本 <b id="release-version">v1.0.9</b></span>
-            <span>要求 <b>Android 7.0+</b></span>
-            <span>包名 <b>space.treehole.app</b></span>
-            <span>架构 <b>arm64-v8a / armeabi-v7a / x86_64 / x86</b></span>
-          </div>
-        </div>
-        <div class="hero-art">
-          <div class="icon-card">
-            <img src="./assets/logo.png" alt="亦可赛艇应用图标" />
-          </div>
-        </div>
-      </div>
-    </section>
 
+    <!-- hero -->
+    <div class="hero wrap">
+      <img class="logo" src="./assets/logo.png" alt="亦可赛艇应用图标" />
+      <span class="pill">最新版本 <b id="release-version">v1.0.9</b> · 四平台同步发布</span>
+      <h1>亦可赛艇，装进口袋</h1>
+      <p class="lead">
+        上海交通大学校园匿名社区的非官方第三方客户端，覆盖 Android、iOS 与 Windows / macOS 桌面端。
+        不登录也能先看看，登录后发帖、互动、通知一应俱全。
+      </p>
+      <div class="dl-row">
+        <a class="dl-btn primary" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.6 11.6 0 0 0-8.84 0L6.22 5.92a.38.38 0 1 0-.66.38L7.4 9.48A10.8 10.8 0 0 0 1.5 18h21a10.8 10.8 0 0 0-4.9-8.52ZM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25Z"/></svg>
+          Android
+        </a>
+        <a class="dl-btn" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-unsigned.ipa">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.94 3.6 2.88 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.55-3.17 1.58-3.25-.04-.02-3.03-1.16-3.07-4.6ZM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.74-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.64Z"/></svg>
+          iOS
+        </a>
+        <a class="dl-btn" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM12 4.2 21 3v8.5h-9zM3 13h7.5v7.1L3 19zM12 13h9v8.5l-9-1.2z"/></svg>
+          Windows
+        </a>
+        <a class="dl-btn" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.94 3.6 2.88 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.55-3.17 1.58-3.25-.04-.02-3.03-1.16-3.07-4.6ZM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.74-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.64Z"/></svg>
+          macOS
+        </a>
+      </div>
+      <p class="hero-note">
+        所有下载均指向 GitHub 最新 Release；各平台安装说明见<a href="#download">下方</a>，源码在
+        <a href="https://github.com/shenliuyu18/treehole-app" target="_blank" rel="noopener">GitHub</a> 开源。
+      </p>
+    </div>
+
+    <!-- features -->
     <section id="features">
       <div class="wrap">
-        <div class="section-head">
-          <h2>功能</h2>
-          <p>对齐网页版的核心能力，并针对移动端重新打磨。</p>
+        <div class="head">
+          <h2>功能亮点</h2>
+          <p>对齐网页版核心能力，并针对移动与桌面重新打磨。</p>
         </div>
-        <div class="features">
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
-            <h3>时间线与热门</h3>
-            <p>分区筛选、热门榜单、版块与标签目录，一屏掌握社区动态。</p>
+        <div class="grid grid-3">
+          <article class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <h3>游客预览</h3>
+            <p>不登录即可只读浏览时间线、帖子与搜索，先看看再决定要不要登录。</p>
           </article>
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <h3>帖子与楼层</h3>
-            <p>只看楼主、回复排序、楼层跳转、引用回复、Markdown 渲染与正文链接自动识别。</p>
-          </article>
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11"/><path d="M3 10h4v11H3z"/><path d="M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>
-            <h3>互动</h3>
-            <p>点赞 / 点踩、感谢（小鱼干）、收藏、订阅、举报与删除。</p>
-          </article>
-          <article class="feature">
+          <article class="card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <h3>搜索与直达</h3>
-            <p>关键词搜索；输入 #编号、数字编号或帖子链接直接打开对应主题。</p>
+            <p>关键词搜索分批加载；输入 #编号、纯数字编号或帖子链接直接打开对应主题。</p>
           </article>
-          <article class="feature">
+          <article class="card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
-            <h3>通知与我的</h3>
-            <p>未读通知、来源跳转；身份管理、每日签到、统计与个人内容。</p>
+            <h3>通知不漏</h3>
+            <p>回复、提及、系统三类通知合并，未读角标实时提醒；发帖回帖自动订阅（可关）。</p>
           </article>
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-            <h3>发帖</h3>
-            <p>分区、标签与身份选择，草稿自动保存，随时继续编辑。</p>
+          <article class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            <h3>链接自动识别</h3>
+            <p>正文里的裸链接自动变成可点击，点击在系统浏览器打开；Markdown 与引用跳转照常。</p>
           </article>
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
-            <h3>偏好与屏蔽</h3>
-            <p>浅色 / 深色、已读置灰、折叠规则、屏蔽词与自定义时间线。</p>
+          <article class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+            <h3>自动检测更新</h3>
+            <p>打开应用自动检查新版本并弹窗说明更新内容，接口不通时有 CDN 兜底；设置页可手动检查。</p>
           </article>
-          <article class="feature">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15"/><path d="m18 5 3 3"/><path d="m15 8 3 3"/></svg>
-            <h3>RSA 工具</h3>
-            <p>本地密钥管理、PKCS#1 v1.5 加解密与帖子密文自动识别。</p>
+          <article class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <h3>完整互动</h3>
+            <p>时间线与热门、只看楼主、阅读位置记忆、点赞感谢、收藏订阅、身份管理、签到与 RSA 工具。</p>
           </article>
         </div>
       </div>
     </section>
 
+    <!-- screenshots -->
     <section id="screenshots">
       <div class="wrap">
-        <div class="section-head">
-          <h2>截图</h2>
-          <p>靛蓝主色与灰阶暗色主题，原生标题栏与流畅的卡片式信息流。</p>
+        <div class="head">
+          <h2>界面预览</h2>
+          <p>靛蓝主色、浅色 / 深色 / 跟随系统，桌面端为侧栏 + 双栏布局。</p>
         </div>
         <div class="shots">
-          <figure class="shot"><img src="./assets/screenshots/timeline.png" alt="时间线" loading="lazy" /><figcaption>时间线</figcaption></figure>
-          <figure class="shot"><img src="./assets/screenshots/thread.png" alt="帖子详情" loading="lazy" /><figcaption>帖子详情</figcaption></figure>
-          <figure class="shot"><img src="./assets/screenshots/profile.png" alt="我的" loading="lazy" /><figcaption>我的</figcaption></figure>
-          <figure class="shot"><img src="./assets/screenshots/search.png" alt="搜索直达" loading="lazy" /><figcaption>搜索直达</figcaption></figure>
+          <figure><img src="./assets/screenshots/timeline.png" alt="时间线界面" loading="lazy" /><figcaption>时间线</figcaption></figure>
+          <figure><img src="./assets/screenshots/thread.png" alt="帖子详情界面" loading="lazy" /><figcaption>帖子详情</figcaption></figure>
+          <figure><img src="./assets/screenshots/search.png" alt="搜索界面" loading="lazy" /><figcaption>搜索直达</figcaption></figure>
+          <figure><img src="./assets/screenshots/profile.png" alt="我的界面" loading="lazy" /><figcaption>我的</figcaption></figure>
         </div>
       </div>
     </section>
 
-    <section id="desktop">
+    <!-- download -->
+    <section id="download">
       <div class="wrap">
-        <div class="section-head">
-          <h2>桌面端</h2>
-          <p>Windows / macOS 原生桌面应用，基于 Tauri 2，复用同一套 gRPC-Web 协议层与视觉风格。</p>
+        <div class="head">
+          <h2>下载与安装</h2>
+          <p>当前最新版本 <b id="release-version-2" style="color:var(--accent)">v1.0.9</b>，以下链接始终指向最新 Release。包名 / Bundle ID：<code>space.treehole.app</code></p>
         </div>
-        <div class="install-grid">
-          <article class="step">
-            <div class="num">W</div>
-            <h3>Windows</h3>
-            <p>Windows 10/11（x64），NSIS 安装包。未签名，SmartScreen 提示时选「仍要运行」。</p>
-            <ul class="abi-list">
-              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe">treehole-desktop-windows-x64-setup.exe</a></li>
-            </ul>
-          </article>
-          <article class="step">
-            <div class="num">M</div>
-            <h3>macOS</h3>
-            <p>Universal 包（Apple Silicon / Intel），ad-hoc 签名，首次打开需右键「打开」或执行 <code>xattr -cr</code>。</p>
-            <ul class="abi-list">
-              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg">treehole-desktop-macos-universal.dmg</a></li>
-            </ul>
-          </article>
-          <article class="step">
-            <div class="num">③</div>
-            <h3>桌面端能力</h3>
-            <p>交大邮箱 / jAccount 登录、游客预览、时间线、热门、版块、搜索直达、帖子详情与互动、发帖（草稿保存）、通知未读角标、我的（签到/身份）、自动检测更新、浅色/深色主题与 RSA 工具。</p>
-          </article>
-        </div>
-      </div>
-    </section>
+        <div class="grid grid-2">
 
-    <section id="install">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>安装</h2>
-          <p>下载 APK 后直接安装，支持 Android 7.0（API 24）及以上。</p>
-        </div>
-        <div class="install-grid">
-          <article class="step">
-            <div class="num">1</div>
-            <h3>下载 APK</h3>
-            <p>点击「下载 APK」获取 <code>treehole-arm64-v8a.apk</code>；其他架构：</p>
-            <ul class="abi-list">
-              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk">treehole-armeabi-v7a.apk</a><span>32 位 ARM 设备</span></li>
-              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk">treehole-x86_64.apk</a><span>x86_64 模拟器</span></li>
-              <li><a href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk">treehole-x86.apk</a><span>x86 模拟器</span></li>
-            </ul>
+          <article class="card platform">
+            <div class="top"><h3>Android</h3><span class="req">Android 7.0（API 24）及以上</span></div>
+            <p>绝大多数手机选 arm64-v8a。下载后直接安装，系统提示时允许「安装未知来源应用」。覆盖升级不断数据；若装过其他签名的旧版，需先卸载。</p>
+            <div class="files">
+              <a class="file" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-arm64-v8a.apk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                treehole-arm64-v8a.apk<small>绝大多数手机</small>
+              </a>
+              <a class="file sub" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk">treehole-armeabi-v7a.apk<small>32 位 ARM</small></a>
+              <a class="file sub" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk">treehole-x86_64.apk<small>x86_64 模拟器</small></a>
+              <a class="file sub" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk">treehole-x86.apk<small>x86 模拟器</small></a>
+            </div>
           </article>
-          <article class="step">
-            <div class="num">2</div>
-            <h3>允许安装</h3>
-            <p>在系统提示中允许浏览器或文件管理器安装未知来源应用。</p>
+
+          <article class="card platform">
+            <div class="top"><h3>iOS</h3><span class="req">未签名 IPA · 自签侧载</span></div>
+            <p>未签名包，需用 AltStore / SideStore 等工具以自己的 Apple ID 签名侧载。免费 Apple ID 签名有效期 7 天，到期需续签（工具一般可自动续）。</p>
+            <div class="files">
+              <a class="file" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-unsigned.ipa">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                treehole-unsigned.ipa<small>AltStore / SideStore</small>
+              </a>
+            </div>
           </article>
-          <article class="step">
-            <div class="num">3</div>
-            <h3>登录使用</h3>
-            <p>使用交大邮箱验证码或 jAccount 登录，开始浏览社区。</p>
+
+          <article class="card platform">
+            <div class="top"><h3>Windows</h3><span class="req">Windows 10 / 11（x64）</span></div>
+            <p>NSIS 安装包，未做代码签名。SmartScreen 弹出提示时点「更多信息」→「仍要运行」即可安装。</p>
+            <div class="files">
+              <a class="file" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                treehole-desktop-windows-x64-setup.exe<small>安装包</small>
+              </a>
+            </div>
           </article>
+
+          <article class="card platform">
+            <div class="top"><h3>macOS</h3><span class="req">Universal · Apple Silicon / Intel</span></div>
+            <p>ad-hoc 签名、未公证。首次打开请右键（或 Control + 点击）应用选「打开」；若仍被拦截，在终端执行 <code>xattr -cr /Applications/亦可赛艇.app</code> 后再打开。</p>
+            <div class="files">
+              <a class="file" href="https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                treehole-desktop-macos-universal.dmg<small>Universal</small>
+              </a>
+            </div>
+          </article>
+
         </div>
         <div class="notice">
-          若手机已安装其他签名的旧版本，覆盖安装会失败，请先卸载旧版本再安装。
-          历史版本与校验信息见 <a href="https://github.com/shenliuyu18/treehole-app/releases" style="color: var(--primary);">Releases</a>。
+          历史版本、更新说明与校验信息见
+          <a href="https://github.com/shenliuyu18/treehole-app/releases" target="_blank" rel="noopener">GitHub Releases</a>。
+          应用内会自动检测新版本，一般无需手动回来下载。
         </div>
       </div>
     </section>
 
+    <!-- guest + privacy -->
+    <section id="privacy">
+      <div class="wrap">
+        <div class="head">
+          <h2>游客模式与隐私</h2>
+          <p>先看看不用交账号；登录后凭据只存在你自己的设备上。</p>
+        </div>
+        <div class="split">
+          <article class="card">
+            <h3>游客模式怎么工作</h3>
+            <p>点「先看看（游客预览）」即可只读浏览与搜索，无需登录。游客请求经一个服务端只读代理转发：</p>
+            <ul>
+              <li>代理只放行只读接口，发帖、点赞等写操作一律拒绝</li>
+              <li>游客凭据只存在服务端，绝不打包进应用、也不落到你的设备</li>
+              <li>游客态不保存任何登录信息，退出即清</li>
+              <li>发帖、通知、收藏等功能需登录后使用</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>账号与数据</h3>
+            <p>登录与全部数据请求直接走官方服务，客户端不保存账号密码：</p>
+            <ul>
+              <li>交大邮箱验证码或 jAccount OAuth 登录</li>
+              <li>登录凭据存系统安全存储（iOS Keychain / Android Keystore），桌面端加密落盘</li>
+              <li>旧版本明文凭据会在首次启动时自动迁移并删除</li>
+              <li>无第三方统计与追踪；源码开源，可自行审计</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- faq -->
     <section id="faq">
       <div class="wrap">
-        <div class="section-head">
-          <h2>说明</h2>
-          <p>关于项目定位、数据与隐私。</p>
+        <div class="head">
+          <h2>常见问题</h2>
         </div>
-        <div class="faq">
-          <article class="qa">
-            <h3>这是官方客户端吗？</h3>
-            <p>不是。本项目是非官方第三方客户端，与上海交通大学及树洞运营方无关。</p>
-          </article>
-          <article class="qa">
-            <h3>账号安全吗？</h3>
-            <p>登录与所有数据请求均直接通过官方服务完成，客户端不保存账号密码，登录凭据经系统安全存储加密保存。</p>
-          </article>
-          <article class="qa">
-            <h3>支持哪些系统？</h3>
-            <p>Android 7.0（API 24）及以上；iOS 未签名包需 AltStore / SideStore 自签侧载；Windows 10/11（x64）与 macOS（Universal）桌面端本版起随 Release 发布。</p>
-          </article>
-          <article class="qa">
-            <h3>如何构建或参与？</h3>
-            <p>源码、构建说明与 CI 配置均在 <a href="https://github.com/shenliuyu18/treehole-app" style="color: var(--primary);">GitHub 仓库</a> 中公开，欢迎提交 Issue 与 Pull Request。</p>
-          </article>
-        </div>
+
+        <details>
+          <summary>这是官方客户端吗？</summary>
+          <div class="body">不是。本项目是非官方第三方客户端，与上海交通大学及亦可赛艇运营方无关，数据全部来自官方服务（treehole.jovianix.com）。</div>
+        </details>
+        <details>
+          <summary>不登录能用吗？</summary>
+          <div class="body">可以。游客预览支持只读浏览时间线、帖子详情与关键词搜索；发帖、回复、点赞、通知、收藏等需要登录。</div>
+        </details>
+        <details>
+          <summary>Android 覆盖安装失败怎么办？</summary>
+          <div class="body">多半是旧版签名不同。先卸载旧版再安装新版即可（登录状态需重新登录）。正式版之间覆盖升级不会丢数据。</div>
+        </details>
+        <details>
+          <summary>iOS 为什么要自签？会过期吗？</summary>
+          <div class="body">iOS 包未签名，需 AltStore / SideStore 用你自己的 Apple ID 签名侧载。免费 Apple ID 签名 7 天过期，工具通常能在同一 Wi-Fi 下自动续签；付费开发者账号有效期为 1 年。</div>
+        </details>
+        <details>
+          <summary>Windows / macOS 提示不安全怎么办？</summary>
+          <div class="body">桌面端未做付费代码签名与公证，系统会例行拦截。Windows：SmartScreen 点「更多信息」→「仍要运行」；macOS：右键应用选「打开」，或终端执行 <code>xattr -cr /Applications/亦可赛艇.app</code>。源码与 CI 构建过程均在 GitHub 公开可查。</div>
+        </details>
+        <details>
+          <summary>怎么更新？</summary>
+          <div class="body">打开应用会自动检测新版本并弹窗（含更新内容，可忽略该版本）；也可以在设置页顶部「关于」区手动检查。下载新版覆盖安装即可。</div>
+        </details>
+        <details>
+          <summary>遇到问题或想提建议？</summary>
+          <div class="body">到 <a href="https://github.com/shenliuyu18/treehole-app/issues" target="_blank" rel="noopener">GitHub Issues</a> 反馈，附上平台与版本号更容易定位。欢迎 PR。</div>
+        </details>
+
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap footer-inner">
-      <span>亦可赛艇 · 第三方客户端 — 非官方项目</span>
-      <div class="footer-links">
+    <div class="wrap foot">
+      <span>亦可赛艇 · 第三方客户端 — 非官方项目，MIT 许可证</span>
+      <div class="foot-links">
         <a href="https://github.com/shenliuyu18/treehole-app" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/shenliuyu18/treehole-app/releases" target="_blank" rel="noopener">Releases</a>
-        <a href="https://treehole.jovianix.com" target="_blank" rel="noopener">treehole.jovianix.com</a>
+        <a href="https://treehole.jovianix.com" target="_blank" rel="noopener">官方网页版</a>
       </div>
     </div>
   </footer>
 
   <script>
+    // 版本号：静态兜底 v1.0.9，成功拉到最新 Release 后自动更新（GitHub API 失败再试 jsDelivr）。
     (function () {
-      var el = document.getElementById('release-version');
-      if (!el || !window.fetch) return;
+      var els = [document.getElementById('release-version'), document.getElementById('release-version-2')];
+      function set(v) { els.forEach(function (el) { if (el && v) el.textContent = v; }); }
+      if (!window.fetch) return;
       fetch('https://api.github.com/repos/shenliuyu18/treehole-app/releases/latest')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) {
-          if (data && data.tag_name) el.textContent = data.tag_name;
-        })
-        .catch(function () {});
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (d) { if (d && d.tag_name) set(d.tag_name); })
+        .catch(function () {
+          fetch('https://data.jsdelivr.com/v1/packages/gh/shenliuyu18/treehole-app')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+              var tags = d && d.versions;
+              if (tags && tags.length) set('v' + tags[0].version);
+            })
+            .catch(function () {});
+        });
     })();
   </script>
 </body>
