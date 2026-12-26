@@ -6,10 +6,10 @@ on:
     tags: ['v*']
     # 文档类改动不触发构建（tag 发版不受影响：paths-ignore 只按提交 diff 判断，
     # 纯文档提交打 tag 时可用 workflow_dispatch 手动触发）
-    paths-ignore: ['**.md', 'LICENSE', 'docs/**']
+    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'guest-proxy/**']
   pull_request:
     branches: [main]
-    paths-ignore: ['**.md', 'LICENSE', 'docs/**']
+    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'guest-proxy/**']
   workflow_dispatch:
 
 permissions:

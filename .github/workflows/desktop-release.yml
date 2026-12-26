@@ -4,10 +4,10 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore: ['**.md', 'LICENSE', 'docs/**']
+    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'guest-proxy/**']
   pull_request:
     branches: [main]
-    paths-ignore: ['**.md', 'LICENSE', 'docs/**']
+    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'guest-proxy/**']
   workflow_dispatch:
 
 permissions:
