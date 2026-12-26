@@ -20,7 +20,7 @@
 | Android（32 位设备） | [`treehole-armeabi-v7a.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-armeabi-v7a.apk) | 32 位 ARM |
 | Android（模拟器） | [`treehole-x86_64.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86_64.apk) / [`treehole-x86.apk`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-x86.apk) | x86_64 / x86 |
 | iOS | [`treehole-unsigned.ipa`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-unsigned.ipa) | 未签名包，需用 AltStore / SideStore 等工具自签侧载；免费 Apple ID 签名有效期 7 天，到期需续签 |
-| Windows 桌面端 | [`treehole-desktop-windows-x64-setup.exe`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe) | Windows 10/11（x64），NSIS 安装包 |
+| Windows 桌面端 | [`treehole-desktop-windows-x64-setup.exe`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-windows-x64-setup.exe) | Windows 10/11（x64），NSIS 安装包；未签名，SmartScreen 提示时选「仍要运行」 |
 | macOS 桌面端 | [`treehole-desktop-macos-universal.dmg`](https://github.com/shenliuyu18/treehole-app/releases/latest/download/treehole-desktop-macos-universal.dmg) | Universal（Apple Silicon / Intel），ad-hoc 签名，首次打开需右键「打开」或 `xattr -cr` |
 
 应用包名 / Bundle ID：`space.treehole.app`。若已安装签名不同的旧版本，请先卸载再安装。
@@ -29,7 +29,8 @@
 
 - **登录**：交大邮箱验证码登录、jAccount OAuth 登录
 - **浏览**：时间线（分区筛选）、热门、版块与标签目录
-- **帖子**：楼层详情、回复 / 引用、只看楼主、回复排序（最早 / 最新 / 热门）、楼层跳转、复制链接
+- **帖子**：楼层详情、回复 / 引用、只看楼主、回复排序（最早 / 最新 / 热门）、楼层跳转、复制链接、正文链接自动识别点击在系统浏览器打开
+- **更新检测**：打开应用自动检测新版本（接口不通时 CDN 兜底），设置页顶部「关于」区可看版本、检测状态并手动检查
 - **互动**：点赞 / 点踩互斥切换、感谢（小鱼干）、收藏、订阅设置、举报、删除
 - **搜索**：关键词搜索；输入 `#编号`、纯数字编号或帖子链接可直接打开对应主题
 - **通知**：全部 / 未读、单条与全部已读、来源跳转
@@ -54,7 +55,7 @@
 - [Expo SDK 54](https://expo.dev/) + [React Native 0.81](https://reactnative.dev/) + TypeScript
 - [expo-router](https://docs.expo.dev/router/introduction/) 文件式路由
 - gRPC-Web 传输层 + protobufjs，与官方后端通信
-- TanStack Query 数据层，AsyncStorage 本地持久化
+- TanStack Query 数据层，AsyncStorage 本地持久化，expo-secure-store 安全存储登录凭据
 - 桌面端：React 19 + Vite + Tauri 2（Rust + 系统 WebView，Windows WebView2 / macOS WKWebView），功能对齐移动端（浏览、搜索直达、楼层互动、发帖、通知、身份、签到、偏好规则、主题与 RSA 工具）
 
 ## 项目结构
@@ -114,7 +115,7 @@ Release 说明格式标准（app 自动检测更新弹窗按此解析更新条�
 ## 隐私与声明
 
 - 本项目为非官方第三方客户端，与上海交通大学及树洞运营方无关
-- 登录流程与所有数据均通过官方服务完成，客户端不保存账号密码
+- 登录流程与所有数据均通过官方服务完成，客户端不保存账号密码；登录凭据经系统安全存储加密保存（移动端 Keychain/Keystore，桌面端加密文件）
 - RSA 密钥仅保存在本地设备，不会上传
 - 请遵守社区规范与相关法律法规
 
