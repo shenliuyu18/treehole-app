@@ -49,6 +49,22 @@ const GRPC_WEB_CONTENT_TYPES = new Set([
 // own authorization/cookie/etc. are deliberately not in this list.
 const FORWARDED_HEADERS = ['content-type', 'x-grpc-web', 'x-user-agent', 'accept'];
 
+// Response headers copied back to the guest. Allowlist, not blocklist: a
+// buggy/compromised upstream echoing the injected authorization header (or
+// setting cookies) must not hand the token back to guests. These three are
+// all the app transport reads (app/src/grpc/transport.ts). Applied to cache
+// hits too, so entries cached before this allowlist cannot leak either.
+const ALLOWED_RESPONSE_HEADERS = ['content-type', 'grpc-status', 'grpc-message'];
+
+function allowlistedResponseHeaders(headers) {
+  const out = new Headers();
+  for (const name of ALLOWED_RESPONSE_HEADERS) {
+    const value = headers.get(name);
+    if (value !== null) out.set(name, value);
+  }
+  return out;
+}
+
 const FRAME_HEADER_SIZE = 5;
 const TRAILER_FLAG = 0x80;
 
@@ -300,8 +316,7 @@ async function handle(request, env, ctx, deps) {
     try {
       const hit = await cache.match(cacheKey);
       if (hit) {
-        const headers = new Headers(hit.headers);
-        headers.delete('cache-control');
+        const headers = allowlistedResponseHeaders(hit.headers);
         const hitBody = await hit.arrayBuffer();
         return { response: new Response(hitBody, { status: hit.status, headers }), method };
       }
@@ -341,11 +356,10 @@ async function handle(request, env, ctx, deps) {
     return { response: jsonError(503, 'guest_unavailable'), method };
   }
 
-  const responseHeaders = new Headers(upstream.headers);
-  // Body was fully read (and possibly decompressed by fetch); let the runtime
-  // recompute framing headers.
-  responseHeaders.delete('content-length');
-  responseHeaders.delete('content-encoding');
+  // Allowlist only (see ALLOWED_RESPONSE_HEADERS): framing headers such as
+  // content-length/content-encoding are dropped with everything else, and
+  // the runtime recomputes them for the fully-read body.
+  const responseHeaders = allowlistedResponseHeaders(upstream.headers);
   const nullBodyStatus = [204, 205, 304].includes(upstream.status);
   const response = new Response(nullBodyStatus ? null : responseBody, {
     status: upstream.status,

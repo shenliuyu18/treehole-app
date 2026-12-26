@@ -210,6 +210,63 @@ test('injects secret token, strips client authorization and cookie', async () =>
   assert.equal(res.headers.get('access-control-allow-origin'), null);
 });
 
+test('upstream response headers are allowlisted (no token echo / cookie leak)', async () => {
+  const { fetchImpl } = makeFetch(() =>
+    grpcResponse(emptyFrame(), {
+      headers: {
+        'grpc-status': '0',
+        'grpc-message': 'ok',
+        // A compromised/buggy upstream echoing request headers must not be
+        // able to hand the injected token (or any cookie) back to guests.
+        authorization: 'test-token-not-real',
+        'set-cookie': 'session=abc',
+        'x-custom-upstream': 'nope',
+        server: 'upstream',
+      },
+    }),
+  );
+  const res = await call(request('Ping'), { fetchImpl });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/grpc-web+proto');
+  assert.equal(res.headers.get('grpc-status'), '0');
+  assert.equal(res.headers.get('grpc-message'), 'ok');
+  assert.equal(res.headers.get('authorization'), null);
+  assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal(res.headers.get('x-custom-upstream'), null);
+  assert.equal(res.headers.get('server'), null);
+});
+
+test('cached responses are header-allowlisted too (pre-fix cache entries)', async () => {
+  const cache = makeCache();
+  const { fetchImpl, calls } = makeFetch();
+  const first = await call(request('GetAllCategories'), { fetchImpl, cache });
+  assert.equal(first.status, 200);
+  assert.equal(cache.store.size, 1);
+
+  // Simulate an entry cached before the allowlist existed, carrying an
+  // echoed authorization header; serving it must still strip the header.
+  const [key] = [...cache.store.keys()];
+  cache.store.set(
+    key,
+    new Response(emptyFrame(), {
+      status: 200,
+      headers: {
+        'content-type': 'application/grpc-web+proto',
+        'cache-control': 'public, max-age=3600',
+        authorization: 'test-token-not-real',
+        'set-cookie': 'session=abc',
+      },
+    }),
+  );
+
+  const second = await call(request('GetAllCategories'), { fetchImpl, cache });
+  assert.equal(second.status, 200);
+  assert.equal(calls.length, 1, 'served from cache');
+  assert.equal(second.headers.get('authorization'), null);
+  assert.equal(second.headers.get('set-cookie'), null);
+  assert.equal(second.headers.get('cache-control'), null);
+});
+
 test('upstream UNAUTHENTICATED (header) degrades to 503', async () => {
   const { fetchImpl } = makeFetch(() =>
     grpcResponse(emptyFrame(), { headers: { 'grpc-status': '16', 'grpc-message': 'nope' } }),

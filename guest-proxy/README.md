@@ -8,7 +8,7 @@
 
 - 只接受 `POST /model.TreeHole/{Method}`，白名单 11 个读方法：`Ping`、`GetSiteConfig`、`GetAllCategories`、`GetAllTags`、`GetBrowsableTags`、`GetLatestThreads`、`GetHottestThreads`、`GetThread`、`GetThreadPostsEx`、`GetPost`、`GetThreadUserIdentities`。搜索（`SearchThreads`）MVP 不放行；写方法、个人数据、登录方法一律拒绝且不转发。
 - 校验 `content-type` 为 `application/grpc-web+proto`（或 `application/grpc-web`），body 上限 64KB。
-- 剥掉客户端自带的 `authorization`/`cookie` 等头，只透传 `content-type`、`x-grpc-web`、`x-user-agent`、`accept`，并注入 Secret 中的 token（裸 token，无 `Bearer` 前缀，与 app 现有传输一致）。
+- 剥掉客户端自带的 `authorization`/`cookie` 等头，只透传 `content-type`、`x-grpc-web`、`x-user-agent`、`accept`，并注入 Secret 中的 token（裸 token，无 `Bearer` 前缀，与 app 现有传输一致）。响应头同样走白名单，只回 `content-type`、`grpc-status`、`grpc-message`（app 传输层只读这三个）：后端即使异常回显 `authorization` 或下发 `set-cookie`，也不会把 token 带回游客端；缓存命中也过同一白名单，旧缓存条目同样不漏。
 - `GetThread` 强制 `shouldStatistic=false`：Worker 解析 gRPC-Web 帧，删除 `PostsQueryRequest` 的 7 号字段（bool，见 `app/proto/treehole.proto`），游客浏览不记到账号头上。body 无法解析时返回 400 不转发。`GetThreadPostsEx` 的 7 号字段是 `direction`，不动。
 - IP 限流 60 次/分钟（Workers Rate Limiting binding `RATE_LIMITER`，按 `CF-Connecting-IP` 计数，边缘近似计数）。注意：缓存命中也计入限流（先限流后查缓存）。
 - Cache API 缓存（key = 方法 + body 哈希）：版块/标签/站点配置 3600s，热门 60s，最新 30s，帖子详情/回复/单条 45s；`Ping`、`GetThreadUserIdentities` 不缓存。只缓存 HTTP 200 且 gRPC 状态正常（无状态或 0）的响应。游客看到的内容有 TTL 延迟。
